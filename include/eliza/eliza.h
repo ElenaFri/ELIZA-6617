@@ -25,4 +25,35 @@ typedef enum {
 /* Returns a static human-readable string for a status code. */
 const char *elz_status_string(elz_status status);
 
+/* ------------------------------------------------------------------------- *
+ * Engine API (Milestone 2). A parsed script is immutable and may back many
+ * sessions; all mutable conversation state lives in the session. The engine is
+ * deterministic: identical input sequences yield identical replies.
+ * ------------------------------------------------------------------------- */
+
+typedef struct elz_script elz_script;   /* parsed, immutable script  */
+typedef struct elz_session elz_session; /* one conversation's state  */
+
+/* Parse a script from memory. On ELZ_ERR_PARSE, `err` (if non-NULL) receives a
+ * "line:col: message". Caller owns *out on success. */
+elz_status elz_script_parse(const char *text, size_t len, elz_script **out,
+                            char *err, size_t errlen);
+void elz_script_free(elz_script *script);
+
+/* Create/destroy a conversation over a script. The script must outlive the
+ * session. */
+elz_status elz_session_create(const elz_script *script, elz_session **out);
+void elz_session_destroy(elz_session *session);
+
+/* The opening line to show on session start / after reset (session-owned). */
+const char *elz_session_greeting(const elz_session *session);
+
+/* Compute the reply to one line of input. *reply points to a session-owned
+ * buffer valid until the next call on this session. Deterministic. */
+elz_status elz_session_respond(elz_session *session, const char *input,
+                               const char **reply);
+
+/* Clear conversation state (round-robin cursors, memory queue). */
+void elz_session_reset(elz_session *session);
+
 #endif /* ELIZA_H */

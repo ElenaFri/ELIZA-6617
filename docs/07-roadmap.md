@@ -62,30 +62,42 @@ The deeper `core` modules listed in [`03`](03-architecture.md) §2 (tokenizer,
 parser, keystack, decompose, reassemble, memory, engine) are intentionally deferred
 to Milestone 2.
 
-## Milestone 2 — ELIZA core (F-ENG-*)
+## Milestone 2 — ELIZA core (F-ENG-*) ✅
 
-- [ ] Input reading + normalisation (F-ENG-01/02) — `tokenizer`.
-- [ ] Tokenizer (F-ENG-03).
-- [ ] Keyword recognition + ranking + substitution (F-ENG-04/05) — `keystack`.
-- [ ] Decomposition matcher (F-ENG-06) — `decompose`.
-- [ ] Reassembly + control constructs (F-ENG-07/08) — `reassemble`.
-- [ ] MEMORY mechanism (F-ENG-09) — `memory`.
-- [ ] `NONE` fallback + round-robin (F-ENG-10, F-ENG-07).
-- [ ] Greeting (F-ENG-11); error/empty-input handling (N-03).
-- [ ] Determinism (F-ENG-12) — no RNG.
-- **Gate:** all per-module unit tests green ([`05`](05-testing.md) §2).
+- [x] Input reading + normalisation (F-ENG-01/02) — `engine.c` scan.
+- [x] Tokenizer (F-ENG-03).
+- [x] Keyword recognition + ranking + substitution (F-ENG-04/05).
+- [x] Decomposition matcher (F-ENG-06) — wildcard/count/literal/set/tag with backtracking.
+- [x] Reassembly + control constructs (F-ENG-07/08) — `NEWKEY`, `=`, `PRE`, round-robin.
+- [x] MEMORY mechanism (F-ENG-09) — bounded FIFO.
+- [x] `NONE` fallback + round-robin (F-ENG-10, F-ENG-07).
+- [x] Greeting (F-ENG-11); error/empty-input handling (N-03).
+- [x] Determinism (F-ENG-12) — no RNG.
+- **Gate:** unit tests green (`test_parser`, `test_engine`), build warning-free. **Met.**
 
-## Milestone 3 — DOCTOR script (F-SCR-*)
+Also delivered: the `sexpr` reader, the immutable script model, and the
+`elz_script_parse` / `elz_session_*` public API; the engine is wired into the
+native CLI (`./eliza` converses) and the WebAssembly binding.
 
-- [ ] Transcribe the historical script to `scripts/doctor.eliza` (verbatim, CC0).
-- [ ] Define/confirm the storage format ([`02`](02-script-format.md)).
-- [ ] Implement script loading + validation (F-SCR-01/02/03).
-- [ ] Verify keyword priorities, decomposition, reassembly, transformations against
-      the oracle.
-- [ ] Reproduce Weizenbaum's reference dialogue.
-- [ ] Resolve and document the ⚠️ open items from Milestone 0.
-- [ ] Embed the script at build time (F-SCR-04, `make embed`).
-- **Gate:** `tests/golden/cacm-1966.txt` reproduced byte-for-byte (spec §7.1).
+## Milestone 3 — DOCTOR script (F-SCR-*) ✅ (fidelity gate met)
+
+- [x] Transcribe the historical script to `scripts/doctor.eliza` (verbatim, CC0).
+- [x] Define/confirm the storage format ([`02`](02-script-format.md)).
+- [x] Implement script loading + validation (F-SCR-01/02/03) — basic validation;
+      hardening (strict mode, richer diagnostics) can continue.
+- [x] Verify keyword priorities, decomposition, reassembly, transformations.
+- [x] **Reproduce Weizenbaum's reference dialogue — byte-for-byte** (`test_engine.c`).
+- [x] Resolve and document the ⚠️ open items from Milestone 0 (see note below).
+- [x] Embed the script at build time (F-SCR-04, `make embed`).
+- **Gate:** the CACM 1966 conversation (`tests/golden/cacm-1966.txt`) reproduced
+      byte-for-byte by the embedded DOCTOR script. **Met** (spec §7.1).
+
+Resolved ⚠️ fidelity details (confirmed against the CACM transcript; to be
+double-checked against the MAD-SLIP source — all flagged `[FIDELITY]` in
+`engine.c`): delimiters are `, . ! ?` **and the word `BUT`**; the memory FIFO
+cursor starts at the last transform; an empty keystack prefers a memory recall
+over `NONE`. Remaining M3 polish (optional): file loading via `/script`, strict
+validation mode, and documenting any divergences from the original beyond CACM.
 
 ## Milestone 4 — Terminal interface (F-CLI-*)
 
@@ -136,7 +148,8 @@ to Milestone 2.
 - [x] Minimal self-contained web page (`web/index.html`).
 - [x] Auto-build + deploy to GitHub Pages on every push
       (`.github/workflows/pages.yml`).
-- [ ] Point the page at the real engine once Milestone 2 lands (ABI unchanged).
+- [x] Point the page at the real engine (the binding drives the deterministic
+      engine over the embedded DOCTOR script; ABI unchanged).
 
 See [`08-webassembly.md`](08-webassembly.md). The browser build tracks the native
 engine automatically: only `elz_wasm_respond()` changes at Milestone 2.

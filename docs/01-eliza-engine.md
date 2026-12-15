@@ -62,11 +62,12 @@ Historical behaviour (the `core` working alphabet is ASCII uppercase):
      keyword, not the whole multi-clause line.
    - Other punctuation that is not a delimiter is dropped.
 
-   > ⚠️ **Verify in Milestone 0/3.** The exact delimiter set and the precise
-   > "discard after first keyword" semantics must be confirmed against the reference
-   > oracle (Hay) and the MAD-SLIP source. Encode the chosen behaviour here once
-   > verified, and cover it with a golden test. Treat this section as the
-   > *intended* behaviour pending that check.
+   > ✅ **Resolved (Milestone 2/3), `[FIDELITY]` in `engine.c`.** The delimiter set
+   > is `, . ! ?` **and the word `BUT`**. On a delimiter: if a keyword has already
+   > been found, stop (discard the rest); otherwise discard the words scanned so far
+   > and continue. This reproduces the CACM transcript (e.g. "You are not very
+   > aggressive but I think…" → "WHAT MAKES YOU THINK I AM NOT VERY AGGRESSIVE").
+   > Still to double-check against the MAD-SLIP source.
 
 3. **Whitespace.** Collapse runs of whitespace; words are maximal non-space,
    non-delimiter runs.
@@ -215,13 +216,15 @@ Bounds and selection:
 - Whether an empty-keystack turn uses memory **or** `NONE` is governed by a
   deterministic rule in the original (a counter/limit, not a random choice).
 
-  > ⚠️ **Verify in Milestone 0/3.** Confirm (a) the exact memory queue capacity and
-  > (b) the exact deterministic condition under which memory is preferred over
-  > `NONE`, against Hay's reconstruction and the MAD-SLIP source. The CACM reference
-  > dialogue (one memory recall, at the end) constrains these and must be reproduced.
-  > Anthony Hay's "Part 3" notes on the original `HASH` function are relevant here and
-  > to any selection that the original derived from a hash of the text; study them if
-  > the simple round-robin/counter model fails to reproduce a golden transcript.
+  > ✅ **Resolved (Milestone 2/3), `[FIDELITY]` in `engine.c`.** The memory queue is
+  > a bounded FIFO; its rotation cursor **starts at the last transform** (so the
+  > first stored memory uses the 4th DOCTOR transform), and an empty keystack
+  > **prefers a memory recall over `NONE`** when the queue is non-empty. These
+  > reproduce the CACM transcript exactly, including the final "Bullies." → "DOES
+  > THAT HAVE ANYTHING TO DO WITH THE FACT THAT YOUR BOYFRIEND MADE YOU COME HERE".
+  > The exact queue capacity and the reason the cursor starts at the last transform
+  > remain to be confirmed against the MAD-SLIP source (and Anthony Hay's "Part 3"
+  > notes on the original `HASH` function).
 
 ### 6.2 NONE
 

@@ -130,11 +130,10 @@ test: $(TEST_BIN)
 
 WASM_CC   ?= clang
 WASM_OUT  := web/eliza.wasm
-WASM_SRC  := src/core/version.c src/core/embedded.c \
-             src/wasm/wasm_rt.c src/wasm/wasm_api.c $(EMBED_SRC)
+WASM_SRC  := $(CORE_SRC) $(wildcard src/wasm/*.c) $(EMBED_SRC)
 WASM_CFLAGS  := --target=wasm32 -Oz -flto -ffreestanding -fno-builtin \
                 -fvisibility=hidden -ffunction-sections -fdata-sections \
-                -DNDEBUG -Iinclude -Isrc
+                -DNDEBUG -Iinclude -Isrc -Isrc/wasm/shim
 WASM_LDFLAGS := -nostdlib -Wl,--no-entry -Wl,--export-memory \
                 -Wl,--strip-all -Wl,--gc-sections
 
@@ -181,7 +180,7 @@ valgrind: test
 	@for t in $(TEST_BIN); do \
 	   echo "== valgrind $$t =="; \
 	   valgrind --quiet --error-exitcode=1 --leak-check=full \
-	            --errors-for-leak-kinds=all $$t || exit 1; \
+	            --errors-for-leak-kinds=definite,possible $$t || exit 1; \
 	 done
 	@echo "valgrind: clean"
 

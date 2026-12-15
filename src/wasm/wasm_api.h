@@ -25,4 +25,10 @@ int elz_wasm_input_cap(void);
 /* Process `len` bytes currently in the input buffer and return the reply. */
 const char *elz_wasm_respond(int len);
 
+#ifndef __wasm__
+/* Native-only: release the lazily-created script/session (used by tests so
+ * they leave no leaks; not exported to the browser). */
+void elz_wasm_internal_teardown(void);
+#endif
+
 #endif /* ELZ_WASM_API_H */

@@ -59,15 +59,14 @@ eliza-6617/
 ├── src/
 │   ├── core/                  # HISTORICAL — libc only, deterministic
 │   │   ├── arena.c/.h         # region allocator for script data
-│   │   ├── sexpr.c/.h         # S-expression tokenizer/reader
-│   │   ├── script.c/.h        # in-memory script model (02 §9)
-│   │   ├── parser.c/.h        # script text -> script model + validation
-│   │   ├── tokenizer.c/.h     # user input normalise + tokenise (01 §2)
-│   │   ├── keystack.c/.h      # keyword scan + ranking + substitution (01 §3)
-│   │   ├── decompose.c/.h     # decomposition matcher (01 §4)
-│   │   ├── reassemble.c/.h    # reassembly + control constructs (01 §5)
-│   │   ├── memory.c/.h        # MEMORY queue + NONE fallback (01 §6)
-│   │   └── engine.c/.h        # orchestration (01 §1) + public API impl
+│   │   ├── cstr.h             # freestanding char helpers (no <ctype.h>)
+│   │   ├── sexpr.c/.h         # S-expression reader -> tree
+│   │   ├── script.h           # in-memory script model (02 §9)
+│   │   ├── parser.c           # tree -> script model + dictionary + validation
+│   │   ├── embedded.c/.h      # accessor for the compiled-in DOCTOR script
+│   │   └── engine.c           # scan+keystack (01 §2-3), decompose (01 §4),
+│   │                          #   reassemble (01 §5), memory (01 §6),
+│   │                          #   orchestration (01 §1) + session API impl
 │   ├── ext/                   # EXTENDED — opt-in, may use more POSIX
 │   │   ├── utf8.c/.h          # UTF-8 folding/matching (F-EXT-02)
 │   │   ├── trace.c/.h         # pipeline tracing (/trace, /debug)

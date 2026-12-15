@@ -1,14 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* wasm_api.c — WebAssembly binding for the web page. See docs/08-webassembly.md.
  *
- * Milestone 1: exposes version, the embedded script, a placeholder greeting,
- * and a placeholder responder that echoes the (upper-cased) input. This fully
- * exercises the JS<->WASM round trip. In Milestone 2 the body of
- * elz_wasm_respond() is swapped for the real engine with no change to the page.
- */
+ * Drives the real deterministic engine over the embedded DOCTOR script. The
+ * script and session are created once (lazily) and live for the page's
+ * lifetime. Strings are exchanged in linear memory: the page writes input at
+ * elz_wasm_input_ptr(), then calls elz_wasm_respond(len). */
 #include <stddef.h>
 
-#include "eliza/version.h"
+#include "eliza/eliza.h"
 
 #include "core/embedded.h"
 #include "wasm/wasm_api.h"
@@ -20,10 +19,26 @@
 #endif
 
 #define ELZ_WASM_INPUT_CAP ((size_t)1024)
-#define ELZ_WASM_OUTPUT_CAP ((size_t)2048)
 
-static char elz_wasm_input[ELZ_WASM_INPUT_CAP];
-static char elz_wasm_output[ELZ_WASM_OUTPUT_CAP];
+static char g_input[ELZ_WASM_INPUT_CAP];
+static elz_script *g_script;
+static elz_session *g_session;
+
+static elz_session *ensure_init(void)
+{
+    if (g_session != NULL) {
+        return g_session;
+    }
+    size_t len = 0;
+    const char *text = elz_core_builtin_doctor_text(&len);
+    if (elz_script_parse(text, len, &g_script, NULL, 0) != ELZ_OK) {
+        return NULL;
+    }
+    if (elz_session_create(g_script, &g_session) != ELZ_OK) {
+        return NULL;
+    }
+    return g_session;
+}
 
 WASM_API(elz_wasm_version)
 const char *elz_wasm_version(void)
@@ -40,14 +55,14 @@ const char *elz_wasm_doctor_script(void)
 WASM_API(elz_wasm_greeting)
 const char *elz_wasm_greeting(void)
 {
-    /* Placeholder: in Milestone 2 the greeting comes from the parsed script. */
-    return "HOW DO YOU DO.  PLEASE TELL ME YOUR PROBLEM";
+    elz_session *s = ensure_init();
+    return s != NULL ? elz_session_greeting(s) : "";
 }
 
 WASM_API(elz_wasm_input_ptr)
 char *elz_wasm_input_ptr(void)
 {
-    return elz_wasm_input;
+    return g_input;
 }
 
 WASM_API(elz_wasm_input_cap)
@@ -56,37 +71,33 @@ int elz_wasm_input_cap(void)
     return (int)ELZ_WASM_INPUT_CAP;
 }
 
-static size_t append(size_t o, const char *s)
-{
-    while (*s != '\0' && o < ELZ_WASM_OUTPUT_CAP - 1) {
-        elz_wasm_output[o++] = *s++;
-    }
-    return o;
-}
-
 WASM_API(elz_wasm_respond)
 const char *elz_wasm_respond(int len)
 {
-    size_t n;
-    size_t o = 0;
-
-    if (len < 0) {
-        len = 0;
+    elz_session *s = ensure_init();
+    if (s == NULL) {
+        return "";
     }
-    n = (size_t)len;
+    size_t n = len < 0 ? 0 : (size_t)len;
     if (n > ELZ_WASM_INPUT_CAP - 1) {
         n = ELZ_WASM_INPUT_CAP - 1;
     }
+    g_input[n] = '\0';
 
-    o = append(o, "YOU SAID: ");
-    for (size_t i = 0; i < n && o < ELZ_WASM_OUTPUT_CAP - 1; ++i) {
-        char c = elz_wasm_input[i];
-        if (c >= 'a' && c <= 'z') {
-            c = (char)(c - 'a' + 'A');
-        }
-        elz_wasm_output[o++] = c;
+    const char *reply = NULL;
+    if (elz_session_respond(s, g_input, &reply) != ELZ_OK || reply == NULL) {
+        return "";
     }
-    o = append(o, "   (the conversational engine arrives in Milestone 2)");
-    elz_wasm_output[o] = '\0';
-    return elz_wasm_output;
+    return reply;
 }
+
+#ifndef __wasm__
+/* Native-only teardown so unit tests leave no leaks. */
+void elz_wasm_internal_teardown(void)
+{
+    elz_session_destroy(g_session);
+    g_session = NULL;
+    elz_script_free(g_script);
+    g_script = NULL;
+}
+#endif
