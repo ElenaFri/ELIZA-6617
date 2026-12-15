@@ -1,5 +1,7 @@
 # ELIZA 6617
 
+[![codecov](https://codecov.io/gh/ElenaFri/ELIZA-6617/branch/main/graph/badge.svg)](https://codecov.io/gh/ElenaFri/ELIZA-6617)
+
 [![ELIZA back then](https://img.youtube.com/vi/RMK9AphfLco/hq3.jpg)](https://youtu.be/RMK9AphfLco?t=8)
 
 > Work in Progress

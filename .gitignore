@@ -58,3 +58,10 @@ dkms.conf
 /build/
 /eliza
 /web/eliza.wasm
+
+# Coverage artifacts
+*.gcno
+*.gcda
+*.gcov
+coverage.xml
+coverage.info

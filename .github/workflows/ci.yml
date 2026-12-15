@@ -41,3 +41,23 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y valgrind
       - name: Run tests under Valgrind
         run: make valgrind
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install gcovr
+        run: sudo apt-get update && sudo apt-get install -y gcovr
+      - name: Build with coverage and run tests
+        run: make coverage
+      - name: Generate Cobertura report (engine library)
+        run: gcovr --root . --filter 'src/core/' --filter 'src/wasm/wasm_api.c'
+              --cobertura coverage.xml --print-summary
+      - name: Upload to Codecov
+        # Pinned to a full commit SHA (supply-chain hardening); comment tracks the tag.
+        uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
+          fail_ci_if_error: false

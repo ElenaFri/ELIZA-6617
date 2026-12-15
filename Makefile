@@ -19,14 +19,15 @@ CC      ?= cc
 AR      ?= ar
 OPT     ?= -O2
 SAN     ?=
+COV     ?=
 WERROR  ?=
 EXTRA   ?=
 
 CSTD     := -std=c17
 WARN     := -Wall -Wextra -Wpedantic
 CPPFLAGS := -Iinclude -Isrc
-CFLAGS   := $(CSTD) $(WARN) $(OPT) $(SAN) $(WERROR) $(EXTRA) -g
-LDFLAGS  := $(SAN)
+CFLAGS   := $(CSTD) $(WARN) $(OPT) $(SAN) $(COV) $(WERROR) $(EXTRA) -g
+LDFLAGS  := $(SAN) $(COV)
 
 BUILD := build
 OBJ   := $(BUILD)/obj
@@ -175,6 +176,11 @@ asan:
 	$(MAKE) clean
 	$(MAKE) SAN="-fsanitize=address,undefined -fno-omit-frame-pointer" test core-only
 
+.PHONY: coverage
+coverage:
+	$(MAKE) clean
+	$(MAKE) OPT=-O0 COV=--coverage test
+
 .PHONY: valgrind
 valgrind: test
 	@for t in $(TEST_BIN); do \
@@ -193,5 +199,6 @@ run: all
 .PHONY: clean
 clean:
 	$(RM) -r $(BUILD) ./eliza
+	$(RM) -f *.gcno *.gcda *.gcov tests/unit/*.gcno tests/unit/*.gcda
 
 -include $(ALL_OBJ:.o=.d)

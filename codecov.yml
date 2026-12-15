@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Codecov configuration. Coverage is scoped to the engine library (src/core) and
+# the WebAssembly binding (src/wasm/wasm_api.c) — the code exercised by the unit
+# tests. The interactive CLI (Milestone 4) and the freestanding wasm runtime
+# shims are not natively testable and are excluded from the report (see the
+# gcovr --filter in .github/workflows/ci.yml).
+#
+# Status checks are informational so coverage never blocks a merge.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment: false

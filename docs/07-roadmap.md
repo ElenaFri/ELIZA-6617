@@ -79,7 +79,7 @@ Also delivered: the `sexpr` reader, the immutable script model, and the
 `elz_script_parse` / `elz_session_*` public API; the engine is wired into the
 native CLI (`./eliza` converses) and the WebAssembly binding.
 
-## Milestone 3 — DOCTOR script (F-SCR-*) ✅ (fidelity gate met)
+## Milestone 3 — DOCTOR script (F-SCR-*) ✅ 
 
 - [x] Transcribe the historical script to `scripts/doctor.eliza` (verbatim, CC0).
 - [x] Define/confirm the storage format ([`02`](02-script-format.md)).
