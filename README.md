@@ -16,7 +16,7 @@ The name is a little tribute: 1966, the year ELIZA was born, and 2017, the year 
 - Explore new scripts, languages and conversational behaviours.
 - Offer a nostalgic terminal experience.
 
-This is a **software restoration** first: the historical engine must reproduce the
+This is a software restoration first: the historical engine must reproduce the
 reference conversation from Weizenbaum's 1966 CACM paper exactly, and modern
 extensions are kept structurally separate from that core.
 
@@ -32,6 +32,7 @@ The full technical specification lives under [`docs/`](docs/):
 - [`docs/05-testing.md`](docs/05-testing.md) — test strategy and the fidelity gate.
 - [`docs/06-licensing.md`](docs/06-licensing.md) — licence constraints of reused sources.
 - [`docs/07-roadmap.md`](docs/07-roadmap.md) — milestones and acceptance criteria.
+- [`docs/08-webassembly.md`](docs/08-webassembly.md) — WebAssembly build and web deployment.
 - [`docs/references.md`](docs/references.md) — primary and secondary sources.
 
 ## Building
@@ -39,7 +40,8 @@ The full technical specification lives under [`docs/`](docs/):
 Requirements: GCC or Clang and Make.
 
 ```sh
-make
+make          # build ./eliza
+make test     # build and run the unit tests
 ```
 
 ## Running
@@ -47,3 +49,17 @@ make
 ```sh
 ./eliza
 ```
+
+## Try it in the browser (WebAssembly)
+
+ELIZA 6617 also compiles to a tiny freestanding WebAssembly module and runs
+entirely client-side — no server, no dependencies. The page is rebuilt and
+deployed to GitHub Pages on every push.
+
+```sh
+make wasm     # build web/eliza.wasm (needs clang + lld)
+make serve    # build and serve ./web at http://localhost:8000 (needs python3)
+```
+
+Live demo: `https://<user>.github.io/eliza-6617/` (enable *Settings → Pages →
+Source: GitHub Actions* once). See [`docs/08-webassembly.md`](docs/08-webassembly.md).

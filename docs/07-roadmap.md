@@ -19,7 +19,7 @@
 
 ---
 
-## Milestone 0 — Research & specifications ✅ (this deliverable)
+## Milestone 0 — Research & specifications ✅
 
 - [x] Study Weizenbaum's description (CACM 1966) — see [`01`](01-eliza-engine.md),
       [`references.md`](references.md).
@@ -38,21 +38,29 @@
       capacity; the exact deterministic memory-vs-`NONE` selection; the original
       `HASH` behaviour if needed for bit-exact fidelity.
 
-## Milestone 1 — Project foundation
+## Milestone 1 — Project foundation ✅
 
-- [ ] Create the GitHub repo `eliza-6617`.
-- [ ] Lay out the tree per [`03-architecture.md`](03-architecture.md) §2.
-- [ ] Adopt the conventions in [`04-coding-conventions.md`](04-coding-conventions.md)
-      (add `.clang-format`).
-- [ ] Write the `Makefile` ([`03`](03-architecture.md) §6) with `all/debug/asan/
+- [x] Lay out the tree per [`03-architecture.md`](03-architecture.md) §2.
+- [x] Adopt the conventions in [`04-coding-conventions.md`](04-coding-conventions.md)
+      (`.clang-format` added).
+- [x] Write the `Makefile` ([`03`](03-architecture.md) §6) with `all/debug/asan/
       test/core-only/valgrind/embed/clean` targets.
-- [ ] Wire up GCC and Clang builds.
-- [ ] Enable `-Wall -Wextra -Wpedantic` (and `-Werror` in CI).
-- [ ] Configure ASan + UBSan builds.
-- [ ] Stand up the minimal C test harness ([`05`](05-testing.md) §1).
-- [ ] Keep `LICENSE`; add SPDX headers ([`06`](06-licensing.md) §5).
-- [ ] Expand the README (build/run/status).
-- **Gate:** an empty-but-wired project where `make` and `make test` succeed.
+- [x] Wire up GCC and Clang builds (GCC validated locally; Clang covered in CI).
+- [x] Enable `-Wall -Wextra -Wpedantic` (and `-Werror` in CI).
+- [x] Configure ASan + UBSan builds (`make asan`).
+- [x] Stand up the minimal C test harness ([`05`](05-testing.md) §1).
+- [x] Keep `LICENSE`; add SPDX headers ([`06`](06-licensing.md) §5).
+- [x] Expand the README (build/run/status).
+- **Gate:** an empty-but-wired project where `make` and `make test` succeed. **Met.**
+
+Foundation delivered so far: public headers (`include/eliza/`), a tested region
+allocator (`src/core/arena.c`), version/status strings, the build-time
+script-embedding pipeline (`tools/bin2c.c` → `build/gen/scripts_embedded.c`), an
+`ext` placeholder library, a minimal `cli` (`./eliza`), a header-only test harness
+with 3 unit suites, the `core-only` separation gate, and a GitHub Actions workflow.
+The deeper `core` modules listed in [`03`](03-architecture.md) §2 (tokenizer,
+parser, keystack, decompose, reassemble, memory, engine) are intentionally deferred
+to Milestone 2.
 
 ## Milestone 2 — ELIZA core (F-ENG-*)
 
@@ -115,6 +123,23 @@
       (much already in `docs/`).
 - [ ] Tag `v1.0.0`; publish the Release.
 - **Gate:** all acceptance criteria in [`specification.md`](specification.md) §7.
+
+---
+
+## Cross-cutting infrastructure
+
+### Web demo (WebAssembly) — live from Milestone 1
+
+- [x] Freestanding `wasm32` build target (`make wasm`) — clang + wasm-ld, no runtime.
+- [x] Forward-compatible JS↔WASM binding (`src/wasm/`), validated natively
+      (`tests/unit/test_wasm_api.c`).
+- [x] Minimal self-contained web page (`web/index.html`).
+- [x] Auto-build + deploy to GitHub Pages on every push
+      (`.github/workflows/pages.yml`).
+- [ ] Point the page at the real engine once Milestone 2 lands (ABI unchanged).
+
+See [`08-webassembly.md`](08-webassembly.md). The browser build tracks the native
+engine automatically: only `elz_wasm_respond()` changes at Milestone 2.
 
 ---
 

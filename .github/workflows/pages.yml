@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build the WebAssembly module and deploy the web/ page to GitHub Pages on every
+# push. See docs/08-webassembly.md.
+#
+# One-time setup: in the repository, Settings -> Pages -> "Build and deployment"
+# -> Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+# Least privilege by default; write permissions are scoped to the job below.
+permissions:
+  contents: read
+
+# Allow one concurrent deployment; newer pushes supersede in-progress runs.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang, lld and binaryen
+        run: sudo apt-get update && sudo apt-get install -y clang lld binaryen
+
+      - name: Build WebAssembly
+        run: make wasm
+
+      - name: Sanity-check output
+        run: test -s web/eliza.wasm
+
+      - uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

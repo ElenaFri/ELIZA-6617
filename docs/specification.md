@@ -17,6 +17,7 @@ truth that ties together the detailed sub-specifications:
 | [`05-testing.md`](05-testing.md) | Test strategy, the golden-transcript fidelity gate, sanitizers, CI. |
 | [`06-licensing.md`](06-licensing.md) | License constraints of the sources and scripts reused. |
 | [`07-roadmap.md`](07-roadmap.md) | Milestones, acceptance criteria, task tracking. |
+| [`08-webassembly.md`](08-webassembly.md) | WebAssembly build and web (GitHub Pages) deployment. |
 | [`references.md`](references.md) | Primary and secondary sources. |
 
 ---
@@ -242,6 +243,7 @@ Requirement IDs are referenced from the roadmap and tests.
 | Script format | Verbatim historical Lisp-like S-expressions | Parsed at load; DOCTOR embedded via codegen. |
 | Tests | Custom minimal C harness + golden transcripts | libc-only; see [`05`](05-testing.md). |
 | Quality | `-Wall -Wextra -Wpedantic`, ASan, UBSan, Valgrind, GitHub Actions | |
+| Web target | Freestanding `wasm32` (clang + wasm-ld), no runtime | Tiny module + inline JS loader; auto-deployed to Pages. See [`08`](08-webassembly.md). |
 | Documentation | Markdown under `docs/` | This set. |
 
 ### Proposed improvements over the initial plan

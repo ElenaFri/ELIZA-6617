@@ -53,3 +53,8 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# ELIZA 6617 build output
+/build/
+/eliza
+/web/eliza.wasm

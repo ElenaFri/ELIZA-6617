@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Continuous integration for ELIZA 6617 (see docs/05-testing.md §7).
+# Milestone 1 wires GCC + Clang builds, tests, the separation gate, and
+# sanitizers. Milestone 6 extends this (broader fuzzing, coverage reporting).
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build-test:
+    name: ${{ matrix.cc }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [ gcc, clang ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build (strict)
+        run: make CC=${{ matrix.cc }} WERROR=-Werror
+
+      - name: Unit tests
+        run: make CC=${{ matrix.cc }} WERROR=-Werror test
+
+      - name: Core/ext separation gate
+        run: make CC=${{ matrix.cc }} WERROR=-Werror core-only
+
+      - name: Sanitizers (ASan + UBSan)
+        run: make CC=${{ matrix.cc }} WERROR=-Werror asan
+
+  valgrind:
+    name: valgrind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Run tests under Valgrind
+        run: make valgrind

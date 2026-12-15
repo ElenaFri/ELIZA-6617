@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; ELIZA 6617 — DOCTOR script
+;
+; PLACEHOLDER (Milestone 1). The full, verbatim transcription of the DOCTOR
+; script from the appendix of Weizenbaum's January 1966 CACM article is a
+; Milestone 3 deliverable (see docs/07-roadmap.md). This stub exists so the
+; build's script-embedding pipeline — tools/bin2c -> build/gen/scripts_embedded.c
+; -> libeliza_core.a — is wired and testable from Milestone 1 onward.
+;
+; Provenance of the eventual full script: public domain (CC0). Original author
+; Joseph Weizenbaum; verbatim transcription by Anthony Hay (2020).
+; See docs/06-licensing.md and docs/references.md.
+;
+(HOW DO YOU DO.  PLEASE TELL ME YOUR PROBLEM)
+START
+()

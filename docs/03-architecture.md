@@ -82,7 +82,7 @@ eliza-6617/
 │   │   ├── banner.c/.h        # ELIZA 6617 banner (F-CLI-01)
 │   │   ├── term.c/.h          # terminal setup/teardown
 │   │   └── signals.c/.h       # SIGINT/SIGTERM/EOF (F-CLI-04)
-│   └── scripts_embedded.c     # GENERATED from scripts/doctor.eliza
+│   └── (scripts_embedded.c)   # GENERATED into build/gen/ from scripts/doctor.eliza
 ├── scripts/
 │   ├── doctor.eliza           # historical English DOCTOR (verbatim, CC0)
 │   └── doctor_fr.eliza        # extended French DOCTOR

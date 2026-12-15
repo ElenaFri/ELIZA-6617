@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELIZA 6617</title>
+<meta name="description" content="ELIZA 6617 — a C17 restoration of Weizenbaum's 1966 ELIZA, running in your browser via WebAssembly.">
+<style>
+  :root { --bg:#0b0f0b; --fg:#9ef29e; --dim:#4f7a4f; --accent:#d6ffd6; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body {
+    background:var(--bg); color:var(--fg);
+    font:15px/1.45 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+    display:flex; justify-content:center; padding:1rem;
+  }
+  main { width:100%; max-width:46rem; display:flex; flex-direction:column; height:100%; }
+  .banner { text-align:center; margin:0 0 .6rem; padding:.45rem 0;
+            border-top:3px double var(--dim); border-bottom:3px double var(--dim); }
+  .banner h1 { margin:0; color:var(--accent); font-weight:700;
+               font-size:clamp(1.35rem, 7vw, 2.1rem); letter-spacing:.4em; text-indent:.4em; }
+  .banner p  { margin:.3rem 0 0; color:var(--dim); font-size:.8rem; }
+  #log { flex:1; overflow-y:auto; border:1px solid var(--dim); padding:.75rem; border-radius:4px; }
+  #log > div { white-space:pre-wrap; overflow-wrap:break-word; margin:.1rem 0; }
+  .you   { color:var(--accent); }
+  .eliza { color:var(--fg); }
+  .sys   { color:var(--dim); }
+  .err   { color:#ff8a8a; }
+  form { display:flex; gap:.5rem; margin-top:.5rem; }
+  input {
+    flex:1; background:#060906; color:var(--accent); border:1px solid var(--dim);
+    padding:.5rem .6rem; font:inherit; border-radius:4px;
+  }
+  input:focus { outline:none; border-color:var(--fg); }
+  button { background:var(--dim); color:#040; border:0; padding:.5rem .9rem; font:inherit; border-radius:4px; cursor:pointer; }
+  button:hover { background:var(--fg); }
+  footer { color:var(--dim); font-size:12px; margin-top:.5rem; }
+  footer a { color:var(--fg); }
+</style>
+</head>
+<body>
+<main>
+  <header class="banner">
+    <h1>ELIZA 6617</h1>
+    <p>a restoration of Weizenbaum's 1966 ELIZA</p>
+  </header>
+  <div id="log" aria-live="polite"></div>
+  <form id="f" autocomplete="off">
+    <input id="i" name="i" placeholder="loading WebAssembly…" disabled aria-label="message to ELIZA">
+    <button type="submit">send</button>
+  </form>
+  <footer>
+    Runs entirely in your browser via WebAssembly. No server, no tracking.
+  </footer>
+</main>
+<script type="module">
+  const log = document.getElementById("log");
+  const form = document.getElementById("f");
+  const input = document.getElementById("i");
+  const dec = new TextDecoder();
+  const enc = new TextEncoder();
+
+  function println(text, cls) {
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  let ex, mem;
+  function cstr(ptr) {
+    const bytes = new Uint8Array(mem.buffer);
+    let end = ptr >>> 0;
+    while (bytes[end]) end++;
+    return dec.decode(bytes.subarray(ptr >>> 0, end));
+  }
+
+  function respond(text) {
+    const ptr = ex.elz_wasm_input_ptr() >>> 0;
+    const cap = ex.elz_wasm_input_cap();
+    const bytes = enc.encode(text);
+    const n = Math.min(bytes.length, cap - 1);
+    new Uint8Array(mem.buffer, ptr, cap).set(bytes.subarray(0, n));
+    return cstr(ex.elz_wasm_respond(n));
+  }
+
+  async function boot() {
+    // Freestanding module: satisfy any stray import with a no-op.
+    const imports = { env: new Proxy({}, { get: () => () => 0 }) };
+    let instance;
+    try {
+      ({ instance } = await WebAssembly.instantiateStreaming(fetch("eliza.wasm"), imports));
+    } catch {
+      const buf = await (await fetch("eliza.wasm")).arrayBuffer();
+      ({ instance } = await WebAssembly.instantiate(buf, imports));
+    }
+    ex = instance.exports;
+    mem = ex.memory;
+    if (ex._initialize) ex._initialize();
+
+    println(cstr(ex.elz_wasm_version()), "sys");
+    println(cstr(ex.elz_wasm_greeting()), "eliza");
+    input.disabled = false;
+    input.placeholder = "type here and press enter…";
+    input.focus();
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value;
+    if (!text.trim()) return;
+    println("> " + text, "you");
+    input.value = "";
+    try {
+      println(respond(text), "eliza");
+    } catch (err) {
+      println("error: " + err, "err");
+    }
+  });
+
+  try {
+    await boot();
+  } catch (err) {
+    println("failed to load ELIZA: " + err, "err");
+  }
+</script>
+</body>
+</html>

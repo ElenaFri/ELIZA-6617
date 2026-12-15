@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ELIZA 6617 — build system (see docs/03-architecture.md §6).
+#
+# Common targets:
+#   make            build ./eliza (core + ext + cli)
+#   make test       build and run the unit tests
+#   make core-only  prove libeliza_core.a links without ext (separation gate)
+#   make debug      -O0 build + tests with assertions
+#   make asan       AddressSanitizer + UndefinedBehaviorSanitizer build + tests
+#                   (in sandboxes without ptrace, prefix runs with
+#                    ASAN_OPTIONS=detect_leaks=0; CI keeps full leak detection)
+#   make valgrind   run the tests under Valgrind
+#   make embed      regenerate the embedded DOCTOR script
+#   make clean      remove build artifacts
+#
+# Useful overrides: CC=clang, OPT=-O0, WERROR=-Werror
+
+CC      ?= cc
+AR      ?= ar
+OPT     ?= -O2
+SAN     ?=
+WERROR  ?=
+EXTRA   ?=
+
+CSTD     := -std=c17
+WARN     := -Wall -Wextra -Wpedantic
+CPPFLAGS := -Iinclude -Isrc
+CFLAGS   := $(CSTD) $(WARN) $(OPT) $(SAN) $(WERROR) $(EXTRA) -g
+LDFLAGS  := $(SAN)
+
+BUILD := build
+OBJ   := $(BUILD)/obj
+LIB   := $(BUILD)/lib
+BIN   := $(BUILD)/bin
+GEN   := $(BUILD)/gen
+TBIN  := $(BUILD)/test
+
+# ---- Sources -------------------------------------------------------------
+
+CORE_SRC := $(wildcard src/core/*.c)
+EXT_SRC  := $(wildcard src/ext/*.c)
+CLI_SRC  := $(wildcard src/cli/*.c)
+
+EMBED_SRC := $(GEN)/scripts_embedded.c
+EMBED_OBJ := $(OBJ)/gen/scripts_embedded.o
+
+CORE_OBJ := $(CORE_SRC:src/%.c=$(OBJ)/%.o) $(EMBED_OBJ)
+EXT_OBJ  := $(EXT_SRC:src/%.c=$(OBJ)/%.o)
+CLI_OBJ  := $(CLI_SRC:src/%.c=$(OBJ)/%.o)
+
+CORE_LIB := $(LIB)/libeliza_core.a
+EXT_LIB  := $(LIB)/libeliza_ext.a
+
+TEST_SRC := $(wildcard tests/unit/test_*.c)
+TEST_BIN := $(TEST_SRC:tests/unit/test_%.c=$(TBIN)/test_%)
+
+ALL_OBJ := $(CORE_OBJ) $(EXT_OBJ) $(CLI_OBJ)
+
+# ---- Default -------------------------------------------------------------
+
+.PHONY: all
+all: $(BIN)/eliza
+	@cp -f $(BIN)/eliza ./eliza
+	@echo "built ./eliza"
+
+# ---- Code generation: embed the DOCTOR script ----------------------------
+
+$(BIN)/bin2c: tools/bin2c.c
+	@mkdir -p $(@D)
+	$(CC) $(CSTD) $(WARN) $(OPT) -o $@ $<
+
+$(EMBED_SRC): scripts/doctor.eliza $(BIN)/bin2c
+	@mkdir -p $(@D)
+	$(BIN)/bin2c elz_core_doctor_script $< > $@
+
+.PHONY: embed
+embed: $(EMBED_SRC)
+	@echo "generated $(EMBED_SRC)"
+
+# ---- Compilation ---------------------------------------------------------
+
+$(OBJ)/%.o: src/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
+$(EMBED_OBJ): $(EMBED_SRC)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
+# ---- Libraries -----------------------------------------------------------
+
+$(CORE_LIB): $(CORE_OBJ)
+	@mkdir -p $(@D)
+	$(AR) rcs $@ $^
+
+$(EXT_LIB): $(EXT_OBJ)
+	@mkdir -p $(@D)
+	$(AR) rcs $@ $^
+
+# ---- Executable ----------------------------------------------------------
+
+# Link order matters: ext depends on core, so core comes last.
+$(BIN)/eliza: $(CLI_OBJ) $(EXT_LIB) $(CORE_LIB)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(CLI_OBJ) -L$(LIB) -leliza_ext -leliza_core
+
+# ---- Tests ---------------------------------------------------------------
+
+$(TBIN)/test_%: tests/unit/test_%.c $(CORE_LIB)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ $< -L$(LIB) -leliza_core
+
+# The wasm binding is also validated natively (its export attributes are
+# wasm-only), so this test compiles src/wasm/wasm_api.c into the test binary.
+$(TBIN)/test_wasm_api: tests/unit/test_wasm_api.c src/wasm/wasm_api.c $(CORE_LIB)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
+	    tests/unit/test_wasm_api.c src/wasm/wasm_api.c -L$(LIB) -leliza_core
+
+.PHONY: test
+test: $(TEST_BIN)
+	@echo "== unit tests =="
+	@fail=0; for t in $(TEST_BIN); do $$t || fail=1; done; \
+	 if [ $$fail -ne 0 ]; then echo "SOME TESTS FAILED"; exit 1; fi; \
+	 echo "ALL TESTS PASSED"
+
+# ---- WebAssembly build (freestanding wasm32, no runtime) ------------------
+# Needs clang + wasm-ld (lld). See docs/08-webassembly.md. Built in CI on every
+# push and deployed to GitHub Pages; `wasm-opt` (binaryen) is used if present.
+
+WASM_CC   ?= clang
+WASM_OUT  := web/eliza.wasm
+WASM_SRC  := src/core/version.c src/core/embedded.c \
+             src/wasm/wasm_rt.c src/wasm/wasm_api.c $(EMBED_SRC)
+WASM_CFLAGS  := --target=wasm32 -Oz -flto -ffreestanding -fno-builtin \
+                -fvisibility=hidden -ffunction-sections -fdata-sections \
+                -DNDEBUG -Iinclude -Isrc
+WASM_LDFLAGS := -nostdlib -Wl,--no-entry -Wl,--export-memory \
+                -Wl,--strip-all -Wl,--gc-sections
+
+.PHONY: wasm
+wasm: $(EMBED_SRC)
+	@command -v $(WASM_CC) >/dev/null 2>&1 || \
+	  { echo "error: '$(WASM_CC)' not found (need clang + lld for the wasm build)"; exit 1; }
+	@mkdir -p web
+	$(WASM_CC) $(WASM_CFLAGS) $(WASM_LDFLAGS) -o $(WASM_OUT) $(WASM_SRC)
+	@command -v wasm-opt >/dev/null 2>&1 \
+	  && wasm-opt -Oz --strip-debug $(WASM_OUT) -o $(WASM_OUT) \
+	  && echo "wasm-opt: optimised" || echo "wasm-opt: not found (skipped)"
+	@ls -l $(WASM_OUT)
+
+.PHONY: serve
+serve: wasm
+	@echo "serving ./web at http://localhost:8000 (Ctrl-C to stop)"
+	@cd web && python3 -m http.server 8000
+
+# ---- Separation gate: core must link without ext -------------------------
+
+.PHONY: core-only
+core-only: $(CORE_LIB)
+	@mkdir -p $(BIN)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $(BIN)/core_probe \
+	    tests/core_only_probe.c -L$(LIB) -leliza_core
+	@$(BIN)/core_probe
+	@echo "core links without ext: OK"
+
+# ---- Variant builds ------------------------------------------------------
+
+.PHONY: debug
+debug:
+	$(MAKE) clean
+	$(MAKE) OPT=-O0 EXTRA="-g3 -DELZ_DEBUG" all test
+
+.PHONY: asan
+asan:
+	$(MAKE) clean
+	$(MAKE) SAN="-fsanitize=address,undefined -fno-omit-frame-pointer" test core-only
+
+.PHONY: valgrind
+valgrind: test
+	@for t in $(TEST_BIN); do \
+	   echo "== valgrind $$t =="; \
+	   valgrind --quiet --error-exitcode=1 --leak-check=full \
+	            --errors-for-leak-kinds=all $$t || exit 1; \
+	 done
+	@echo "valgrind: clean"
+
+# ---- Housekeeping --------------------------------------------------------
+
+.PHONY: run
+run: all
+	@./eliza
+
+.PHONY: clean
+clean:
+	$(RM) -r $(BUILD) ./eliza
+
+-include $(ALL_OBJ:.o=.d)
