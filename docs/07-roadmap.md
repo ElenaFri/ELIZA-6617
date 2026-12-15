@@ -1,0 +1,126 @@
+# 07 — Roadmap and Milestones
+
+> The delivery plan, restructured from the original roadmap with acceptance criteria
+> and cross-references to requirements (see [`specification.md`](specification.md) §4)
+> and the other specs. Checkboxes track progress.
+
+## Milestone status
+
+| # | Milestone | Deliverable | Gate |
+|---|---|---|---|
+| 0 | Research & specifications | `docs/*` (this set) | Specs reviewed & accepted |
+| 1 | Project foundation | Compilable, structured, testable C project | `make` + `make test` run |
+| 2 | ELIZA core | Working conversational engine | Unit tests green |
+| 3 | DOCTOR script | Reproduces historical conversations | **`cacm-1966.txt` byte-exact** |
+| 4 | Terminal interface | Interactive CLI app | REPL + commands + signals |
+| 5 | Modern extensions | Experimental platform on the engine | `core-only` still links |
+| 6 | Quality & portability | Stable, portable version | ASan/UBSan/Valgrind clean, CI green |
+| 7 | Release 1.0 | Published v1.0.0 | All acceptance criteria (spec §7) |
+
+---
+
+## Milestone 0 — Research & specifications ✅ (this deliverable)
+
+- [x] Study Weizenbaum's description (CACM 1966) — see [`01`](01-eliza-engine.md),
+      [`references.md`](references.md).
+- [x] Study Anthony Hay's reconstruction (behaviour oracle) — see
+      [`05`](05-testing.md) §3, [`06`](06-licensing.md).
+- [x] Identify differences original vs. reimplementations — version decision in
+      [`specification.md`](specification.md) §3.1.
+- [x] Study how the DOCTOR script works — [`01`](01-eliza-engine.md).
+- [x] Document decomposition/reassembly rules — [`01`](01-eliza-engine.md) §4–5,
+      [`02`](02-script-format.md).
+- [x] Define features to reproduce — [`specification.md`](specification.md) §4.
+- [x] Identify licence constraints — [`06-licensing.md`](06-licensing.md).
+- [x] Write a first technical specification — this set.
+- [ ] **Open items to verify during Milestone 2/3** (flagged ⚠️ in
+      [`01`](01-eliza-engine.md)): exact punctuation/delimiter semantics; memory queue
+      capacity; the exact deterministic memory-vs-`NONE` selection; the original
+      `HASH` behaviour if needed for bit-exact fidelity.
+
+## Milestone 1 — Project foundation
+
+- [ ] Create the GitHub repo `eliza-6617`.
+- [ ] Lay out the tree per [`03-architecture.md`](03-architecture.md) §2.
+- [ ] Adopt the conventions in [`04-coding-conventions.md`](04-coding-conventions.md)
+      (add `.clang-format`).
+- [ ] Write the `Makefile` ([`03`](03-architecture.md) §6) with `all/debug/asan/
+      test/core-only/valgrind/embed/clean` targets.
+- [ ] Wire up GCC and Clang builds.
+- [ ] Enable `-Wall -Wextra -Wpedantic` (and `-Werror` in CI).
+- [ ] Configure ASan + UBSan builds.
+- [ ] Stand up the minimal C test harness ([`05`](05-testing.md) §1).
+- [ ] Keep `LICENSE`; add SPDX headers ([`06`](06-licensing.md) §5).
+- [ ] Expand the README (build/run/status).
+- **Gate:** an empty-but-wired project where `make` and `make test` succeed.
+
+## Milestone 2 — ELIZA core (F-ENG-*)
+
+- [ ] Input reading + normalisation (F-ENG-01/02) — `tokenizer`.
+- [ ] Tokenizer (F-ENG-03).
+- [ ] Keyword recognition + ranking + substitution (F-ENG-04/05) — `keystack`.
+- [ ] Decomposition matcher (F-ENG-06) — `decompose`.
+- [ ] Reassembly + control constructs (F-ENG-07/08) — `reassemble`.
+- [ ] MEMORY mechanism (F-ENG-09) — `memory`.
+- [ ] `NONE` fallback + round-robin (F-ENG-10, F-ENG-07).
+- [ ] Greeting (F-ENG-11); error/empty-input handling (N-03).
+- [ ] Determinism (F-ENG-12) — no RNG.
+- **Gate:** all per-module unit tests green ([`05`](05-testing.md) §2).
+
+## Milestone 3 — DOCTOR script (F-SCR-*)
+
+- [ ] Transcribe the historical script to `scripts/doctor.eliza` (verbatim, CC0).
+- [ ] Define/confirm the storage format ([`02`](02-script-format.md)).
+- [ ] Implement script loading + validation (F-SCR-01/02/03).
+- [ ] Verify keyword priorities, decomposition, reassembly, transformations against
+      the oracle.
+- [ ] Reproduce Weizenbaum's reference dialogue.
+- [ ] Resolve and document the ⚠️ open items from Milestone 0.
+- [ ] Embed the script at build time (F-SCR-04, `make embed`).
+- **Gate:** `tests/golden/cacm-1966.txt` reproduced byte-for-byte (spec §7.1).
+
+## Milestone 4 — Terminal interface (F-CLI-*)
+
+- [ ] ELIZA 6617 banner + retro TUI (F-CLI-01).
+- [ ] REPL with clean input handling (F-CLI-02).
+- [ ] `/help`, `/quit`, `/version`, `/script`, `/reset` (F-CLI-03).
+- [ ] Clean `SIGINT`/`SIGTERM`/EOF handling, terminal restore (F-CLI-04).
+- **Gate:** interactive app usable end-to-end; no leaks on exit paths.
+
+## Milestone 5 — Modern extensions (F-EXT-*, `ext` only)
+
+- [ ] External script support + French script (F-EXT-01).
+- [ ] UTF-8 handling (F-EXT-02).
+- [ ] `/debug`, `/trace` (F-EXT-03); `/rules`, `/stats` (F-EXT-04).
+- [ ] Conversation history + session save/restore (F-EXT-05).
+- [ ] Explore richer context handling (research spike).
+- **Gate:** `make core-only` still links (separation preserved,
+      [`03`](03-architecture.md) §1); historical golden tests unchanged.
+
+## Milestone 6 — Quality & portability (N-*)
+
+- [ ] Test on Linux, with GCC and with Clang.
+- [ ] Valgrind leak-clean.
+- [ ] Malformed-input, long-conversation, incomplete-script tests
+      ([`05`](05-testing.md) §4).
+- [ ] POSIX portability review (N-01).
+- [ ] Document known limitations.
+- [ ] GitHub Actions CI ([`05`](05-testing.md) §7).
+- **Gate:** CI matrix green; sanitizers/Valgrind clean.
+
+## Milestone 7 — Release 1.0
+
+- [ ] Finalise README; add terminal screenshot + demo video.
+- [ ] Document architecture, script format, example conversations, install steps
+      (much already in `docs/`).
+- [ ] Tag `v1.0.0`; publish the Release.
+- **Gate:** all acceptance criteria in [`specification.md`](specification.md) §7.
+
+---
+
+## Critical path
+
+`M0 (specs) → M1 (foundation) → M2 (engine) → M3 (fidelity gate)` is the spine; M3's
+byte-exact reproduction is the project's defining success criterion. M4 can proceed
+in parallel with late M2/M3. **M5 must not start until M3's gate is green** (spec
+principle: extensions never precede a validated historical core).

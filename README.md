@@ -1,5 +1,7 @@
 # ELIZA 6617
 
+[![ELIZA back then](https://img.youtube.com/vi/RMK9AphfLco/hq3.jpg)](https://youtu.be/RMK9AphfLco?t=8)
+
 > Work in Progress
 
 ELIZA 6617 is a C implementation inspired by ELIZA, the pioneering conversational program created by Joseph Weizenbaum at MIT in 1966. The project aims to recreate the original rule-based conversational engine while giving it a new life in a modern Unix terminal.
@@ -13,6 +15,24 @@ The name is a little tribute: 1966, the year ELIZA was born, and 2017, the year 
 - Provide a modular, extensible C implementation.
 - Explore new scripts, languages and conversational behaviours.
 - Offer a nostalgic terminal experience.
+
+This is a **software restoration** first: the historical engine must reproduce the
+reference conversation from Weizenbaum's 1966 CACM paper exactly, and modern
+extensions are kept structurally separate from that core.
+
+## Documentation
+
+The full technical specification lives under [`docs/`](docs/):
+
+- [`docs/specification.md`](docs/specification.md) — master spec, scope, key decisions.
+- [`docs/01-eliza-engine.md`](docs/01-eliza-engine.md) — the conversational algorithm.
+- [`docs/02-script-format.md`](docs/02-script-format.md) — script storage format.
+- [`docs/03-architecture.md`](docs/03-architecture.md) — C17 structure and the `core`/`ext` split.
+- [`docs/04-coding-conventions.md`](docs/04-coding-conventions.md) — C conventions.
+- [`docs/05-testing.md`](docs/05-testing.md) — test strategy and the fidelity gate.
+- [`docs/06-licensing.md`](docs/06-licensing.md) — licence constraints of reused sources.
+- [`docs/07-roadmap.md`](docs/07-roadmap.md) — milestones and acceptance criteria.
+- [`docs/references.md`](docs/references.md) — primary and secondary sources.
 
 ## Building
 

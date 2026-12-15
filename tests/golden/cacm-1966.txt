@@ -1,0 +1,41 @@
+# Canonical ELIZA conversation — Weizenbaum, CACM vol. 9 no. 1 (January 1966),
+# "ELIZA — A Computer Program For the Study of Natural Language Communication
+# Between Man and Machine", pp. 36-37.
+#
+# This is the headline fidelity gate (see docs/05-testing.md §3 and
+# docs/01-eliza-engine.md §9). The embedded DOCTOR script must reproduce every
+# ELIZA line below byte-for-byte. The final turn exercises the MEMORY mechanism.
+#
+# Format: lines beginning with '#' are comments. Each YOU/ELIZA pair: the YOU line
+# is fed to the session; the reply must equal the following ELIZA line exactly.
+
+YOU: Men are all alike.
+ELIZA: IN WHAT WAY
+YOU: They're always bugging us about something or other.
+ELIZA: CAN YOU THINK OF A SPECIFIC EXAMPLE
+YOU: Well, my boyfriend made me come here.
+ELIZA: YOUR BOYFRIEND MADE YOU COME HERE
+YOU: He says I'm depressed much of the time.
+ELIZA: I AM SORRY TO HEAR YOU ARE DEPRESSED
+YOU: It's true. I am unhappy.
+ELIZA: DO YOU THINK COMING HERE WILL HELP YOU NOT TO BE UNHAPPY
+YOU: I need some help, that much seems certain.
+ELIZA: WHAT WOULD IT MEAN TO YOU IF YOU GOT SOME HELP
+YOU: Perhaps I could learn to get along with my mother.
+ELIZA: TELL ME MORE ABOUT YOUR FAMILY
+YOU: My mother takes care of me.
+ELIZA: WHO ELSE IN YOUR FAMILY TAKES CARE OF YOU
+YOU: My father.
+ELIZA: YOUR FATHER
+YOU: You are like my father in some ways.
+ELIZA: WHAT RESEMBLANCE DO YOU SEE
+YOU: You are not very aggressive but I think you don't want me to notice that.
+ELIZA: WHAT MAKES YOU THINK I AM NOT VERY AGGRESSIVE
+YOU: You don't argue with me.
+ELIZA: WHY DO YOU THINK I DON'T ARGUE WITH YOU
+YOU: You are afraid of me.
+ELIZA: DOES IT PLEASE YOU TO BELIEVE I AM AFRAID OF YOU
+YOU: My father is afraid of everybody.
+ELIZA: WHAT ELSE COMES TO MIND WHEN YOU THINK OF YOUR FATHER
+YOU: Bullies.
+ELIZA: DOES THAT HAVE ANYTHING TO DO WITH THE FACT THAT YOUR BOYFRIEND MADE YOU COME HERE
