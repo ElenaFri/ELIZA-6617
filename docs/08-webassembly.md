@@ -54,7 +54,18 @@ tiny **tagged-line protocol** the JS renders blindly:
 | `elz_wasm_input_cap()` → int | capacity of that buffer |
 | `elz_wasm_startup()` → ptr | the initial screen, as tagged lines |
 | `elz_wasm_submit(len)` → ptr | handle one line (command **or** sentence); returns tagged lines |
+| `elz_wasm_script_count()` → int | number of embedded scripts |
+| `elz_wasm_script_name(id)` → ptr | display name of script `id` |
+| `elz_wasm_select_script(id)` → ptr | switch active script; returns tagged lines |
 | `memory` | the module's linear memory (exported) |
+
+### Script switching
+
+The browser has no filesystem, so `--script FILE` (the native CLI feature) does
+not apply. Instead, a small fixed set of scripts is **embedded in the `.wasm`**
+(the 1966 DOCTOR and `doctor-extended.eliza`), each parsed once into its own
+session at startup. The page's dropdown calls `elz_wasm_select_script(id)` to
+switch; switching is just changing which session is active (no re-parsing).
 
 No `malloc` is needed for I/O: the page writes UTF-8 into the fixed input buffer
 (clamped to `elz_wasm_input_cap()`), calls `elz_wasm_submit(len)`, and renders the

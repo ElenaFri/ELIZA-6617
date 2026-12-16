@@ -37,6 +37,12 @@
   button:hover { background:var(--fg); }
   footer { color:var(--dim); font-size:12px; margin-top:.5rem; }
   footer a { color:var(--fg); }
+  .controls { color:var(--dim); font-size:.85rem; margin-bottom:.4rem; }
+  .controls select {
+    background:#060906; color:var(--accent); border:1px solid var(--dim);
+    font:inherit; font-size:.85rem; padding:.15rem .3rem; border-radius:4px;
+  }
+  .controls select:focus { outline:none; border-color:var(--fg); }
 </style>
 </head>
 <body>
@@ -45,6 +51,10 @@
     <h1>ELIZA 6617</h1>
     <p>a restoration of Weizenbaum's 1966 ELIZA</p>
   </header>
+  <div class="controls">
+    <label for="scriptsel">script:</label>
+    <select id="scriptsel" disabled aria-label="active script"></select>
+  </div>
   <div id="log" aria-live="polite"></div>
   <form id="f" autocomplete="off">
     <input id="i" name="i" placeholder="loading WebAssembly…" disabled aria-label="message to ELIZA">
@@ -112,6 +122,18 @@
     ex = instance.exports;
     mem = ex.memory;
     if (ex._initialize) ex._initialize();
+
+    // Populate the script switcher from the module.
+    const sel = document.getElementById("scriptsel");
+    const count = ex.elz_wasm_script_count();
+    for (let id = 0; id < count; id++) {
+      const o = document.createElement("option");
+      o.value = String(id);
+      o.textContent = cstr(ex.elz_wasm_script_name(id));
+      sel.appendChild(o);
+    }
+    sel.addEventListener("change", () => render(cstr(ex.elz_wasm_select_script(sel.value | 0))));
+    sel.disabled = false;
 
     render(cstr(ex.elz_wasm_startup()));
     input.disabled = false;

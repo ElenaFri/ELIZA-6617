@@ -45,6 +45,9 @@ CLI_SRC  := $(wildcard src/cli/*.c)
 EMBED_SRC := $(GEN)/scripts_embedded.c
 EMBED_OBJ := $(OBJ)/gen/scripts_embedded.o
 
+# A second script embedded for the web demo's script switcher (wasm/tests only).
+EMBED_EXT_SRC := $(GEN)/scripts_extended_embedded.c
+
 CORE_OBJ := $(CORE_SRC:src/%.c=$(OBJ)/%.o) $(EMBED_OBJ)
 EXT_OBJ  := $(EXT_SRC:src/%.c=$(OBJ)/%.o)
 CLI_OBJ  := $(CLI_SRC:src/%.c=$(OBJ)/%.o)
@@ -74,9 +77,13 @@ $(EMBED_SRC): scripts/doctor.eliza $(BIN)/bin2c
 	@mkdir -p $(@D)
 	$(BIN)/bin2c elz_core_doctor_script $< > $@
 
+$(EMBED_EXT_SRC): scripts/doctor-extended.eliza $(BIN)/bin2c
+	@mkdir -p $(@D)
+	$(BIN)/bin2c elz_wasm_extended_script $< > $@
+
 .PHONY: embed
-embed: $(EMBED_SRC)
-	@echo "generated $(EMBED_SRC)"
+embed: $(EMBED_SRC) $(EMBED_EXT_SRC)
+	@echo "generated $(EMBED_SRC) $(EMBED_EXT_SRC)"
 
 # ---- Compilation ---------------------------------------------------------
 
@@ -113,10 +120,10 @@ $(TBIN)/test_%: tests/unit/test_%.c $(CORE_LIB)
 
 # The wasm binding is also validated natively (its export attributes are
 # wasm-only), so this test compiles src/wasm/wasm_api.c into the test binary.
-$(TBIN)/test_wasm_api: tests/unit/test_wasm_api.c src/wasm/wasm_api.c $(CORE_LIB)
+$(TBIN)/test_wasm_api: tests/unit/test_wasm_api.c src/wasm/wasm_api.c $(EMBED_EXT_SRC) $(CORE_LIB)
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
-	    tests/unit/test_wasm_api.c src/wasm/wasm_api.c -L$(LIB) -leliza_core
+	    tests/unit/test_wasm_api.c src/wasm/wasm_api.c $(EMBED_EXT_SRC) -L$(LIB) -leliza_core
 
 # The command dispatcher lives in src/cli; compile it into its test binary.
 $(TBIN)/test_commands: tests/unit/test_commands.c src/cli/commands.c $(CORE_LIB)
@@ -143,7 +150,7 @@ test: $(TEST_BIN)
 
 WASM_CC   ?= clang
 WASM_OUT  := web/eliza.wasm
-WASM_SRC  := $(CORE_SRC) $(wildcard src/wasm/*.c) $(EMBED_SRC)
+WASM_SRC  := $(CORE_SRC) $(wildcard src/wasm/*.c) $(EMBED_SRC) $(EMBED_EXT_SRC)
 WASM_CFLAGS  := --target=wasm32 -Oz -flto -ffreestanding -fno-builtin \
                 -fvisibility=hidden -ffunction-sections -fdata-sections \
                 -DNDEBUG -Iinclude -Isrc -Isrc/wasm/shim
@@ -151,7 +158,7 @@ WASM_LDFLAGS := -nostdlib -Wl,--no-entry -Wl,--export-memory \
                 -Wl,--strip-all -Wl,--gc-sections
 
 .PHONY: wasm
-wasm: $(EMBED_SRC)
+wasm: $(EMBED_SRC) $(EMBED_EXT_SRC)
 	@command -v $(WASM_CC) >/dev/null 2>&1 || \
 	  { echo "error: '$(WASM_CC)' not found (need clang + lld for the wasm build)"; exit 1; }
 	@mkdir -p web

@@ -28,6 +28,12 @@ const char *elz_wasm_respond(int len);
 /* Restart the conversation (clear round-robin cursors and the memory queue). */
 void elz_wasm_reset(void);
 
+/* Script switching (the browser has no filesystem, so scripts are embedded). */
+int elz_wasm_script_count(void);
+const char *elz_wasm_script_name(int id);
+/* Switch the active script; returns tagged lines to render (clear + greeting). */
+const char *elz_wasm_select_script(int id);
+
 /* The initial screen, as tagged lines (see below). */
 const char *elz_wasm_startup(void);
 

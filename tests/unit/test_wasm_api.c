@@ -45,6 +45,17 @@ int main(void)
     CHECK(elz_wasm_submit(-5) != NULL);
     CHECK(elz_wasm_submit(1 << 20) != NULL);
 
+    /* script switching: two embedded scripts, selectable */
+    CHECK(elz_wasm_script_count() == 2);
+    CHECK(elz_wasm_script_name(0)[0] != '\0');
+    CHECK(elz_wasm_script_name(1)[0] != '\0');
+    CHECK_EQ_STR(elz_wasm_script_name(99), "");
+
+    CHECK(strstr(elz_wasm_select_script(1), "clear") != NULL); /* -> extended   */
+    CHECK(strstr(submit("i feel lonely"), "LONELY") != NULL);  /* new keyword   */
+    elz_wasm_select_script(0);                                 /* -> DOCTOR 1966 */
+    CHECK(strstr(submit("i feel lonely"), "LONELY") == NULL);  /* no such kw     */
+
     /* low-level helpers are also part of the binding */
     CHECK(strstr(elz_wasm_version(), "ELIZA 6617") != NULL);
     CHECK(strstr(elz_wasm_doctor_script(), "HOW DO YOU DO") != NULL);
