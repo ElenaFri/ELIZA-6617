@@ -49,8 +49,15 @@ make test     # build and run the unit tests
 ## Running
 
 ```sh
-./eliza
+./eliza                                   # built-in 1966 DOCTOR script
+./eliza --script scripts/doctor-extended.eliza   # an enriched vocabulary
 ```
+
+Inside the session, type `/help` for commands (`/version`, `/script`, `/reset`,
+`/quit`). The engine is script-driven, so you can point `--script` at any
+`.eliza` file to change ELIZA's whole vocabulary without touching the code. The
+historical `scripts/doctor.eliza` is kept verbatim; enrichments live in separate
+scripts.
 
 ## Try it in the browser (WebAssembly)
 

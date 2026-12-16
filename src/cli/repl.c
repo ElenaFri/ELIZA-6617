@@ -23,7 +23,7 @@ static char *trim(char *s)
     return s;
 }
 
-int elz_cli_run(elz_session *session, FILE *in, FILE *out)
+int elz_cli_run(elz_session *session, const char *script_label, FILE *in, FILE *out)
 {
     char line[1024];
 
@@ -56,7 +56,7 @@ int elz_cli_run(elz_session *session, FILE *in, FILE *out)
             continue;
         }
 
-        elz_cli_cmd cmd = elz_cli_dispatch(text, session, out);
+        elz_cli_cmd cmd = elz_cli_dispatch(text, session, script_label, out);
         if (cmd == ELZ_CLI_QUIT) {
             break;
         }

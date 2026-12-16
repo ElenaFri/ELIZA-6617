@@ -31,7 +31,8 @@ static void print_help(FILE *out)
           out);
 }
 
-elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session, FILE *out)
+elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
+                             const char *script_label, FILE *out)
 {
     if (line == NULL || line[0] != '/') {
         return ELZ_CLI_NOT_COMMAND;
@@ -50,7 +51,8 @@ elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session, FILE *out)
         return ELZ_CLI_HANDLED;
     }
     if (is_cmd(line, "script")) {
-        fputs("Active script: built-in DOCTOR (Weizenbaum, CACM 1966).\n", out);
+        fprintf(out, "Active script: %s\n",
+                script_label != NULL ? script_label : "(unknown)");
         fprintf(out, "Opening line: %s\n", elz_session_greeting(session));
         return ELZ_CLI_HANDLED;
     }

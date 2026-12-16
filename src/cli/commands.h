@@ -15,7 +15,9 @@ typedef enum {
 
 /* If `line` (already trimmed) is a slash-command, handle it (writing any output
  * to `out`) and return ELZ_CLI_HANDLED or ELZ_CLI_QUIT. Otherwise return
- * ELZ_CLI_NOT_COMMAND. */
-elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session, FILE *out);
+ * ELZ_CLI_NOT_COMMAND. `script_label` describes the active script (shown by
+ * /script). */
+elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
+                             const char *script_label, FILE *out);
 
 #endif /* ELZ_CLI_COMMANDS_H */

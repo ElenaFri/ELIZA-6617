@@ -114,15 +114,21 @@ validation mode, and documenting any divergences from the original beyond CACM.
       session and script; command dispatcher unit-tested (`test_commands`) and
       ASan/UBSan-clean. **Met.**
 
-## Milestone 5 — Modern extensions (F-EXT-*, `ext` only)
+## Milestone 5 — Modern extensions (F-EXT-*, `ext` only) — in progress
 
-- [ ] External script support + French script (F-EXT-01).
+- [x] External script support (F-EXT-01) — `elz_ext_load_script_file`
+      (`src/ext/script_loader.c`) + `./eliza --script FILE`.
+- [x] Enriched English vocabulary — `scripts/doctor-extended.eliza`, a
+      non-historical superset (bigger emotion sets + FAMILY class; new keywords
+      WORK/FRIEND/LOVE/HATE/MONEY/SLEEP/SCHOOL/LONELY). No engine change — pure data.
+- [ ] French script (F-EXT-01) — needs UTF-8 first (accented letters).
 - [ ] UTF-8 handling (F-EXT-02).
 - [ ] `/debug`, `/trace` (F-EXT-03); `/rules`, `/stats` (F-EXT-04).
 - [ ] Conversation history + session save/restore (F-EXT-05).
 - [ ] Explore richer context handling (research spike).
 - **Gate:** `make core-only` still links (separation preserved,
-      [`03`](03-architecture.md) §1); historical golden tests unchanged.
+      [`03`](03-architecture.md) §1) — **verified**; historical golden test
+      unchanged (the enriched vocabulary lives only in the external script).
 
 ## Milestone 6 — Quality & portability (N-*)
 

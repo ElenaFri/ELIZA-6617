@@ -124,6 +124,12 @@ $(TBIN)/test_commands: tests/unit/test_commands.c src/cli/commands.c $(CORE_LIB)
 	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
 	    tests/unit/test_commands.c src/cli/commands.c -L$(LIB) -leliza_core
 
+# The ext test links the extended library (and core).
+$(TBIN)/test_ext: tests/unit/test_ext.c $(EXT_LIB) $(CORE_LIB)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
+	    tests/unit/test_ext.c -L$(LIB) -leliza_ext -leliza_core
+
 .PHONY: test
 test: $(TEST_BIN)
 	@echo "== unit tests =="

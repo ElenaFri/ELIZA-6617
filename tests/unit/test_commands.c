@@ -25,17 +25,17 @@ int main(void)
     CHECK(f != NULL);
 
     /* classification */
-    CHECK(elz_cli_dispatch("hello there", se, f) == ELZ_CLI_NOT_COMMAND);
-    CHECK(elz_cli_dispatch("/help", se, f) == ELZ_CLI_HANDLED);
-    CHECK(elz_cli_dispatch("/version", se, f) == ELZ_CLI_HANDLED);
-    CHECK(elz_cli_dispatch("/script", se, f) == ELZ_CLI_HANDLED);
-    CHECK(elz_cli_dispatch("/reset", se, f) == ELZ_CLI_HANDLED);
-    CHECK(elz_cli_dispatch("/bogus", se, f) == ELZ_CLI_HANDLED);
-    CHECK(elz_cli_dispatch("/quit", se, f) == ELZ_CLI_QUIT);
-    CHECK(elz_cli_dispatch("/exit", se, f) == ELZ_CLI_QUIT);
+    CHECK(elz_cli_dispatch("hello there", se, "demo", f) == ELZ_CLI_NOT_COMMAND);
+    CHECK(elz_cli_dispatch("/help", se, "demo", f) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/version", se, "demo", f) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/script", se, "demo", f) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/reset", se, "demo", f) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/bogus", se, "demo", f) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/quit", se, "demo", f) == ELZ_CLI_QUIT);
+    CHECK(elz_cli_dispatch("/exit", se, "demo", f) == ELZ_CLI_QUIT);
 
     /* a near-miss is not a command (prefix must be a whole word) */
-    CHECK(elz_cli_dispatch("/helpme", se, f) == ELZ_CLI_HANDLED); /* unknown -> handled */
+    CHECK(elz_cli_dispatch("/helpme", se, "demo", f) == ELZ_CLI_HANDLED);
 
     fflush(f);
 
@@ -43,6 +43,7 @@ int main(void)
     CHECK(strstr(buf, "ELIZA 6617") != NULL); /* /version */
     CHECK(strstr(buf, "/help") != NULL);       /* help lists commands */
     CHECK(strstr(buf, "HELLO THERE") != NULL); /* /script + /reset show greeting */
+    CHECK(strstr(buf, "demo") != NULL);         /* /script shows the active label */
     CHECK(strstr(buf, "Unknown command") != NULL);
 
     fclose(f);
