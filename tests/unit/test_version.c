@@ -14,8 +14,11 @@ int main(void)
     CHECK(strstr(v, ELIZA_6617_VERSION_STRING) != NULL);
 
     CHECK_EQ_STR(elz_status_string(ELZ_OK), "ok");
+    CHECK(elz_status_string(ELZ_ERR_IO) != NULL);
     CHECK(elz_status_string(ELZ_ERR_PARSE) != NULL);
     CHECK(elz_status_string(ELZ_ERR_NOMEM) != NULL);
+    CHECK(elz_status_string(ELZ_ERR_INVALID) != NULL);
+    CHECK(strstr(elz_status_string((elz_status)999), "unknown") != NULL);
 
     TEST_REPORT("version");
     return TEST_RESULT();

@@ -126,9 +126,19 @@ a PR that breaks historical fidelity cannot merge.
 
 ## 8. Coverage expectations (spec §7.2)
 
-- Every DOCTOR keyword exercised by ≥1 golden or unit test.
-- Every engine control path (`NEWKEY`, `=`, `PRE`, memory push, memory pop, `NONE`,
-  greeting) exercised.
-- Every parser diagnostic path (each malformed-script category) exercised.
-- Coverage is reported (gcov/llvm-cov) but used as a guide, not a hard percentage
-  gate — the behavioural gates above are what actually matter.
+- Every engine control path (`NEWKEY`, `=`, `PRE`, exact-count decomposition,
+  memory push/pop/eviction, `NONE`, greeting, redirect-cycle limit) exercised —
+  see `test_edge.c`.
+- Every reachable parser diagnostic path (each malformed-script category) and the
+  S-expression error paths exercised — see `test_errors.c`.
+- The command dispatcher (`test_commands`) and WebAssembly binding
+  (`test_wasm_api`) are unit-tested natively.
+
+**Realized coverage (line, gcovr scope = `src/core` + `src/wasm/wasm_api.c`):
+~91%.** The remaining uncovered lines are almost entirely out-of-memory branches
+(`malloc`/arena failure), which need fault injection to reach and are not chased.
+Coverage is reported to Codecov and shown as a badge, but it is a guide — the
+behavioural gates above (and the CACM fidelity test) are what actually matter.
+
+Test suites: `arena`, `version`, `embedded`, `sexpr`-via-`errors`, `parser`,
+`errors`, `engine` (CACM golden), `edge`, `commands`, `wasm_api`.

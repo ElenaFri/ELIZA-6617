@@ -45,6 +45,21 @@ int main(void)
     CHECK(elz_wasm_submit(-5) != NULL);
     CHECK(elz_wasm_submit(1 << 20) != NULL);
 
+    /* low-level helpers are also part of the binding */
+    CHECK(strstr(elz_wasm_version(), "ELIZA 6617") != NULL);
+    CHECK(strstr(elz_wasm_doctor_script(), "HOW DO YOU DO") != NULL);
+    CHECK(strstr(elz_wasm_greeting(), "PROBLEM") != NULL);
+
+    elz_wasm_reset();
+    const char *low = submit("zzzzz nothing here"); /* exercises engine fallback */
+    CHECK(low != NULL);
+
+    const char *msg2 = "Men are all alike.";
+    memcpy(elz_wasm_input_ptr(), msg2, strlen(msg2) + 1);
+    CHECK_EQ_STR(elz_wasm_respond((int)strlen(msg2)), "IN WHAT WAY");
+    CHECK(elz_wasm_respond(-1) != NULL);
+    CHECK(elz_wasm_respond(1 << 20) != NULL);
+
     elz_wasm_internal_teardown();
 
     TEST_REPORT("wasm_api");
