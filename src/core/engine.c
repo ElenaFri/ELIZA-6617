@@ -313,7 +313,10 @@ static bool transform(elz_session *se, const elz_keyword *kw, char **words, int 
 
     for (int depth = 0; depth < ELZ_REDIRECT_DEPTH && kw != NULL; ++depth) {
         bool redirected = false;
-        for (int ri = 0; ri < kw->nrules && !redirected; ++ri) {
+        /* Check !redirected first: a redirect may set kw to NULL (target keyword
+         * absent), and && evaluates left-to-right, so testing kw->nrules first
+         * would dereference that NULL on the next iteration. */
+        for (int ri = 0; !redirected && ri < kw->nrules; ++ri) {
             const elz_rule *rule = &kw->rules[ri];
             span comp[ELZ_MAX_COMP];
             if (rule->ndecomp > ELZ_MAX_COMP) {

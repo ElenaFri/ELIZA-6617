@@ -57,6 +57,53 @@ int main(void)
                       "mm"),
                  "OK");
 
+    /* every sentence delimiter (',', '!', '?') resets an unkeyworded phrase */
+    CHECK_EQ_STR(run1("(HI)(KK ((0) (OK)))(NONE ((0) (NN)))()", "zzz, yyy! www? kk"),
+                 "OK");
+
+    /* a token longer than the scan buffer is clamped, never overflowed */
+    {
+        static char longword[256];
+        memcpy(longword, "kk ", 3);
+        for (int i = 3; i < 200; ++i) {
+            longword[i] = 'x';
+        }
+        longword[200] = '\0';
+        CHECK_EQ_STR(run1("(HI)(KK ((0) (OK)))(NONE ((0) (NN)))()", longword), "OK");
+    }
+
+    /* a substitution-only word is applied but is not itself a keyword */
+    CHECK_EQ_STR(run1("(HI)(DONT = DONT2)(NONE ((0) (NOKEY)))()", "dont"), "NOKEY");
+
+    /* exact-count decomposition that cannot be satisfied falls back to NONE */
+    CHECK_EQ_STR(run1("(HI)(SAY ((3) (GOT 1)))(NONE ((0) (NN)))()", "say now"), "NN");
+
+    /* set decomposition: a matching member, then a non-matching one */
+    CHECK_EQ_STR(run1("(HI)(SAY ((0 (* NOW THEN)) (GOT)))(NONE ((0) (NN)))()",
+                      "say now"),
+                 "GOT");
+    CHECK_EQ_STR(run1("(HI)(SAY ((0 (* NOW THEN)) (GOT)))(NONE ((0) (NN)))()",
+                      "say maybe"),
+                 "NN");
+
+    /* a reassembly reference past the last component is skipped */
+    CHECK_EQ_STR(run1("(HI)(KK ((0) (9)))(NONE ((0) (NN)))()", "kk"), "");
+
+    /* redirecting to an undefined keyword ends the chain; NONE then answers */
+    CHECK_EQ_STR(run1("(HI)(AA ((0) (=ZZ)))(NONE ((0) (NN)))()", "aa"), "NN");
+
+    /* a decomposition with more than ELZ_MAX_COMP elements is skipped safely */
+    CHECK_EQ_STR(run1("(HI)(KK ((0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (X)))"
+                      "(NONE ((0) (NN)))()",
+                      "kk"),
+                 "NN");
+
+    /* PRE reassembly rewrites the phrase and reprocesses it through a redirect */
+    CHECK_EQ_STR(run1("(HI)(KK ((0) (PRE (WAS 1) (=WHY))))"
+                      "(WHY ((0) (BECAUSE 1)))(NONE ((0) (NN)))()",
+                      "kk"),
+                 "BECAUSE WAS KK");
+
     /* --- scan edges + memory eviction on the real DOCTOR script --- */
     size_t len = 0;
     const char *doc = elz_core_builtin_doctor_text(&len);
@@ -92,8 +139,10 @@ int main(void)
     /* NULL-argument guards are safe */
     elz_session *nope = NULL;
     CHECK(elz_session_create(NULL, &nope) == ELZ_ERR_INVALID);
+    CHECK(elz_session_create(s, NULL) == ELZ_ERR_INVALID);
     CHECK(elz_session_respond(NULL, "x", &r) == ELZ_ERR_INVALID);
     CHECK(elz_session_respond(se, NULL, &r) == ELZ_ERR_INVALID);
+    CHECK(elz_session_respond(se, "x", NULL) == ELZ_ERR_INVALID);
     elz_session_reset(NULL);
     elz_session_destroy(NULL);
     CHECK_EQ_STR(elz_session_greeting(NULL), "");

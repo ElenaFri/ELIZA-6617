@@ -38,6 +38,9 @@ int main(void)
     /* NULL-safety */
     elz_arena_destroy(NULL);
     CHECK_EQ_INT(elz_arena_total_allocated(NULL), 0);
+    CHECK(elz_arena_alloc(NULL, 8) == NULL);     /* NULL arena             */
+    CHECK(elz_arena_strdup(a, NULL) == NULL);    /* NULL source string     */
+    CHECK(elz_arena_strdup(NULL, "x") == NULL);  /* alloc fails -> no copy  */
 
     elz_arena_destroy(a);
 

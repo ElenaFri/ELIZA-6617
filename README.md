@@ -2,9 +2,9 @@
 
 [![codecov](https://codecov.io/gh/ElenaFri/ELIZA-6617/branch/main/graph/badge.svg)](https://codecov.io/gh/ElenaFri/ELIZA-6617)
 
-[![ELIZA back then](https://img.youtube.com/vi/RMK9AphfLco/hq3.jpg)](https://youtu.be/RMK9AphfLco?t=8)
+_Click on the pic below to watch the recap video._
 
-> Work in Progress
+[![ELIZA back then](https://img.youtube.com/vi/RMK9AphfLco/hq3.jpg)](https://youtu.be/RMK9AphfLco?t=8)
 
 ELIZA 6617 is a C implementation inspired by ELIZA, the pioneering conversational program created by Joseph Weizenbaum at MIT in 1966. The project aims to recreate the original rule-based conversational engine while giving it a new life in a modern Unix terminal.
 

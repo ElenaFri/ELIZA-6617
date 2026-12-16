@@ -36,6 +36,18 @@ int main(void)
     CHECK(strstr(submit("/version"), "ELIZA 6617") != NULL);
     CHECK(strstr(submit("/script"), "DOCTOR") != NULL);
     CHECK(strstr(submit("/bogus"), "err\t") != NULL);
+    CHECK(strstr(submit("/quit"), "close the tab") != NULL);
+    CHECK(strstr(submit("/exit"), "close the tab") != NULL);
+
+    /* command matching is whole-word: a trailing arg (space or tab) still
+     * matches, but a longer token does not */
+    CHECK(strstr(submit("/help me"), "Commands:") != NULL);
+    CHECK(strstr(submit("/help\tme"), "Commands:") != NULL);
+    CHECK(strstr(submit("/helpless"), "err\t") != NULL);
+
+    /* surrounding whitespace (leading spaces/tabs, trailing spaces/newline/CR)
+     * is trimmed before dispatch */
+    CHECK(strstr(submit("  \t/version  \r\n"), "ELIZA 6617") != NULL);
 
     /* /reset emits a clear directive and restarts deterministic behaviour */
     CHECK(strstr(submit("/reset"), "clear") != NULL);
@@ -50,6 +62,11 @@ int main(void)
     CHECK(elz_wasm_script_name(0)[0] != '\0');
     CHECK(elz_wasm_script_name(1)[0] != '\0');
     CHECK_EQ_STR(elz_wasm_script_name(99), "");
+    CHECK_EQ_STR(elz_wasm_script_name(-1), "");
+
+    /* out-of-range selection is ignored (keeps the current script) */
+    CHECK(strstr(elz_wasm_select_script(-1), "clear") != NULL);
+    CHECK(strstr(elz_wasm_select_script(99), "clear") != NULL);
 
     CHECK(strstr(elz_wasm_select_script(1), "clear") != NULL); /* -> extended   */
     CHECK(strstr(submit("i feel lonely"), "LONELY") != NULL);  /* new keyword   */
