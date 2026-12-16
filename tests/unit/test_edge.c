@@ -104,6 +104,27 @@ int main(void)
                       "kk"),
                  "BECAUSE WAS KK");
 
+    /* a NONE keyword that carries no rules yields an empty (not crashing) reply */
+    CHECK_EQ_STR(run1("(HI)(KK ((SPECIFIC) (M)))(NONE)()", "kk"), "");
+
+    /* memory round-trip: a matching MEMORY transform is stored, then replayed
+     * later when the input has no keyword of its own */
+    {
+        const char *mscript = "(HI)(MEMORY MM (0 MM 0 = STORED 2))"
+                              "(MM 1 ((0) (OK)))(NONE ((0) (NN)))()";
+        elz_script *sm = NULL;
+        CHECK(elz_script_parse(mscript, strlen(mscript), &sm, NULL, 0) == ELZ_OK);
+        elz_session *sem = NULL;
+        CHECK(elz_session_create(sm, &sem) == ELZ_OK);
+        const char *mr = NULL;
+        CHECK(elz_session_respond(sem, "mm here", &mr) == ELZ_OK); /* pushes memory */
+        CHECK_EQ_STR(mr, "OK");
+        CHECK(elz_session_respond(sem, "nothing", &mr) == ELZ_OK); /* pops memory  */
+        CHECK_EQ_STR(mr, "STORED MM");
+        elz_session_destroy(sem);
+        elz_script_free(sm);
+    }
+
     /* --- scan edges + memory eviction on the real DOCTOR script --- */
     size_t len = 0;
     const char *doc = elz_core_builtin_doctor_text(&len);

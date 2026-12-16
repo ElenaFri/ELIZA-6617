@@ -127,18 +127,42 @@ a PR that breaks historical fidelity cannot merge.
 ## 8. Coverage expectations (spec §7.2)
 
 - Every engine control path (`NEWKEY`, `=`, `PRE`, exact-count decomposition,
-  memory push/pop/eviction, `NONE`, greeting, redirect-cycle limit) exercised —
-  see `test_edge.c`.
-- Every reachable parser diagnostic path (each malformed-script category) and the
-  S-expression error paths exercised — see `test_errors.c`.
-- The command dispatcher (`test_commands`) and WebAssembly binding
-  (`test_wasm_api`) are unit-tested natively.
+  set/tag decomposition, memory push/pop/eviction, `NONE` with and without rules,
+  redirect-cycle limit, redirect to an **undefined** keyword, substitution-only
+  words, out-of-range reassembly references) exercised — see `test_edge.c`.
+- Every reachable parser diagnostic path (each malformed-script category), the
+  S-expression error paths, and a truncated-error-buffer case exercised — see
+  `test_errors.c`; feature coverage (tags/DLIST, sets, bare/spaced redirects,
+  multi-transform memory) in `test_parser.c`.
+- The freestanding character helpers (`test_cstr`), command dispatcher
+  (`test_commands`) and WebAssembly binding (`test_wasm_api`) are unit-tested
+  natively.
 
-**Realized coverage (line, gcovr scope = `src/core` + `src/wasm/wasm_api.c`):
-~91%.** The remaining uncovered lines are almost entirely out-of-memory branches
-(`malloc`/arena failure), which need fault injection to reach and are not chased.
-Coverage is reported to Codecov and shown as a badge, but it is a guide — the
-behavioural gates above (and the CACM fidelity test) are what actually matter.
+### Out-of-memory paths: fault injection
 
-Test suites: `arena`, `version`, `embedded`, `sexpr`-via-`errors`, `parser`,
-`errors`, `engine` (CACM golden), `edge`, `commands`, `wasm_api`.
+The engine funnels every fallible allocation through a seam (`src/core/alloc.h`):
+in production it is a zero-cost `#define` onto `malloc`; when
+`ELZ_ENABLE_ALLOC_HOOK` is defined (test/coverage builds only) it routes through
+a counting hook (`src/core/alloc.c`) that can force a chosen allocation to fail.
+`test_faults.c` sweeps that hook across every allocation a full parse and session
+make, asserting the engine always fails cleanly — an error status, never a
+half-built object, and (under ASan/Valgrind) no leak. This also exposed and
+fixed two latent bugs: a `NULL` tag name stored after an allocation failure, and
+a `NULL`-keyword dereference when a reassembly redirects to an absent keyword.
+
+So the report doesn't double-count or drop data, the **coverage build enables the
+hook library-wide** (see the `coverage` target); the production and WebAssembly
+builds never do. This gives a single, consistently-instrumented engine whose
+out-of-memory branches (from `test_faults`) merge with its behavioural coverage.
+
+**Realized coverage (gcovr scope = `src/core` + `src/wasm/wasm_api.c`): ~97%
+line, ≥90% on Codecov's branch-sensitive metric.** The few remaining uncovered
+branches are unreachable defensive guards (fixed-buffer overflow checks on
+bounded messages, exhaustive-`switch` fall-through, hard limits such as
+"too many tag classes"). Coverage is reported to Codecov and shown as a badge,
+but it is a guide — the behavioural gates above (and the CACM fidelity test) are
+what actually matter.
+
+Test suites: `arena`, `cstr`, `version`, `embedded`, `sexpr`-via-`errors`,
+`parser`, `errors`, `engine` (CACM golden), `edge`, `faults`, `commands`,
+`wasm_api`.

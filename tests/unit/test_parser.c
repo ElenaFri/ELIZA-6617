@@ -63,6 +63,34 @@ int main(void)
     elz_session_destroy(se);
     elz_script_free(sc);
 
+    /* DLIST tag membership + tag decomposition; a nested list inside the tag
+     * list (and inside a set) is ignored, not mistaken for a member */
+    CHECK_EQ_STR(reply_to("(HI)(MOTHER DLIST (/FAMILY (NESTED)))"
+                          "(WHO ((0 (/FAMILY)) (ASKING ABOUT 2)))(NONE ((0) (X)))()",
+                          "who mother"),
+                 "ASKING ABOUT MOTHER");
+
+    /* a set decomposition with a nested (ignored) list still matches members */
+    CHECK_EQ_STR(reply_to("(HI)(SAY ((0 (* NOW (SKIP) THEN)) (GOT)))(NONE ((0) (X)))()",
+                          "say then"),
+                 "GOT");
+
+    /* a MEMORY block with more than one transform exercises the second slot */
+    CHECK_EQ_STR(reply_to("(HI)(MEMORY MM (0 MM 0 = FIRST 2) (0 MM 0 = SECOND 2))"
+                          "(MM 1 ((0) (OK)))(NONE ((0) (X)))()",
+                          "mm now"),
+                 "OK");
+
+    /* a bare redirect rule (=KEYWORD) captures the whole phrase, then redirects */
+    CHECK_EQ_STR(reply_to("(HI)(AA (=BB))(BB ((0) (GOT 1)))(NONE ((0) (X)))()",
+                          "aa now"),
+                 "GOT AA NOW");
+
+    /* a redirect written as '= KEYWORD' (spaced) resolves the same way */
+    CHECK_EQ_STR(reply_to("(HI)(AA ((0) (= BB)))(BB ((0) (GOT)))(NONE ((0) (X)))()",
+                          "aa"),
+                 "GOT");
+
     /* malformed script fails cleanly without crashing */
     elz_script *bad = NULL;
     char err[64] = {0};

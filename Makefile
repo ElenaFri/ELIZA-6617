@@ -139,15 +139,17 @@ $(TBIN)/test_ext: tests/unit/test_ext.c $(EXT_LIB) $(CORE_LIB)
 
 # Fault injection: the core sources are compiled directly with the allocation
 # seam enabled (-DELZ_ENABLE_ALLOC_HOOK) so individual allocations can be made
-# to fail. Linked from objects, not the library, so the shipped core keeps its
-# zero-overhead allocator. See docs/05-testing.md §8.
+# to fail. Self-contained (does not link the library) so it works even when the
+# shipped core is built with its zero-overhead allocator (the default). In the
+# coverage build the library is also hook-enabled (see the coverage target), so
+# these objects share the library's instrumentation and their OOM-branch
+# coverage merges with the behavioural coverage. See docs/05-testing.md §8.
 FAULT_CORE := src/core/arena.c src/core/sexpr.c src/core/parser.c \
-              src/core/engine.c src/core/embedded.c
-$(TBIN)/test_faults: tests/unit/test_faults.c tests/harness/alloc_hook.c \
-        $(FAULT_CORE) $(EMBED_SRC)
+              src/core/engine.c src/core/embedded.c src/core/alloc.c
+$(TBIN)/test_faults: tests/unit/test_faults.c $(FAULT_CORE) $(EMBED_SRC)
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) -Itests/harness -DELZ_ENABLE_ALLOC_HOOK $(CFLAGS) $(LDFLAGS) -o $@ \
-	    tests/unit/test_faults.c tests/harness/alloc_hook.c $(FAULT_CORE) $(EMBED_SRC)
+	    tests/unit/test_faults.c $(FAULT_CORE) $(EMBED_SRC)
 
 .PHONY: test
 test: $(TEST_BIN)
@@ -208,9 +210,13 @@ asan:
 	$(MAKE) SAN="-fsanitize=address,undefined -fno-omit-frame-pointer" test core-only
 
 .PHONY: coverage
+# The allocation hook is enabled library-wide here (not in production) so that a
+# single, consistently-instrumented arena/engine collects both the behavioural
+# coverage (every test) and the out-of-memory coverage (test_faults), letting
+# their branch data merge in the report. See docs/05-testing.md §8.
 coverage:
 	$(MAKE) clean
-	$(MAKE) OPT=-O0 COV=--coverage test
+	$(MAKE) OPT=-O0 COV=--coverage EXTRA=-DELZ_ENABLE_ALLOC_HOOK test
 
 .PHONY: valgrind
 valgrind: test

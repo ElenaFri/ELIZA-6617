@@ -36,7 +36,12 @@ int main(void)
     CHECK(elz_is_word_char('\''));
     CHECK(!elz_is_word_char('-'));
     CHECK(!elz_is_word_char(' '));
-    CHECK(!elz_is_word_char('@')); /* just below 'A' */
+    CHECK(!elz_is_word_char('@')); /* just below 'A'  */
+    CHECK(!elz_is_word_char('[')); /* just above 'Z'  */
+    CHECK(!elz_is_word_char('`')); /* just below 'a'  */
+    CHECK(!elz_is_word_char('{')); /* just above 'z'  */
+    CHECK(!elz_is_word_char('/')); /* just below '0'  */
+    CHECK(!elz_is_word_char(':')); /* just above '9'  */
 
     /* elz_upper: lowercase maps up; everything else is unchanged. */
     CHECK_EQ_INT(elz_upper('a'), 'A');
@@ -44,6 +49,8 @@ int main(void)
     CHECK_EQ_INT(elz_upper('A'), 'A');
     CHECK_EQ_INT(elz_upper('0'), '0');
     CHECK_EQ_INT(elz_upper('-'), '-');
+    CHECK_EQ_INT(elz_upper('`'), '`'); /* just below 'a' */
+    CHECK_EQ_INT(elz_upper('{'), '{'); /* just above 'z' */
 
     TEST_REPORT("cstr");
     return TEST_RESULT();

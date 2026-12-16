@@ -1,9 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* alloc_hook.c — test-only implementation of the core allocation seam
- * (src/core/alloc.h). Compiled, with -DELZ_ENABLE_ALLOC_HOOK, only into the
- * fault-injection test (tests/unit/test_faults.c); never into the shipped
- * libraries. It counts fallible allocations and forces a chosen one to fail so
- * the engine's out-of-memory branches can be exercised. See docs/05-testing.md.
+/* alloc.c — implementation of the test-only allocation seam (src/core/alloc.h).
+ *
+ * This file is empty in production and in the WebAssembly build: everything is
+ * guarded by ELZ_ENABLE_ALLOC_HOOK, which is defined only for test and coverage
+ * builds. When enabled, it counts fallible allocations and lets the
+ * fault-injection suite force a chosen allocation to fail, so the engine's
+ * out-of-memory recovery paths are exercised (and measured). See
+ * docs/05-testing.md §8.
  */
 #include "core/alloc.h"
 
@@ -11,8 +14,8 @@
 
 #include <stdlib.h>
 
-static long g_malloc_fail_at = -1; /* index of the malloc to fail; -1 = none    */
-static long g_arena_fail_at = -1;  /* index of the arena alloc to fail; -1 = none */
+static long g_malloc_fail_at = -1; /* index of the malloc to fail; -1 = none      */
+static long g_arena_fail_at = -1;  /* index of the arena alloc to fail; -1 = none  */
 static long g_malloc_seen = 0;
 static long g_arena_seen = 0;
 

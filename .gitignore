@@ -63,5 +63,7 @@ dkms.conf
 *.gcno
 *.gcda
 *.gcov
+*.gcov.json
+*.gcov.json.gz
 coverage.xml
 coverage.info

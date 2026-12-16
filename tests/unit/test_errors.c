@@ -52,6 +52,15 @@ int main(void)
         CHECK(parse_fails(bad[i]));
     }
 
+    /* a diagnostic longer than the caller's buffer is truncated, not overflowed */
+    {
+        elz_script *s2 = NULL;
+        char tiny[3] = {'x', 'x', 'x'};
+        CHECK(elz_script_parse(")", 1, &s2, tiny, sizeof(tiny)) == ELZ_ERR_PARSE);
+        CHECK(tiny[sizeof(tiny) - 1] == '\0'); /* always NUL-terminated */
+        CHECK(s2 == NULL);
+    }
+
     TEST_REPORT("errors");
     return TEST_RESULT();
 }
