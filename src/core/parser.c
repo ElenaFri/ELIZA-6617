@@ -91,7 +91,11 @@ static int tag_id(pctx *c, const char *name)
         perr(c, "too many tag classes");
         return 0;
     }
-    c->s->tagnames[c->s->ntags] = dup(c, name);
+    const char *copy = dup(c, name);
+    if (copy == NULL) {
+        return 0; /* dup() already flagged the failure; don't store NULL */
+    }
+    c->s->tagnames[c->s->ntags] = copy;
     return c->s->ntags++;
 }
 

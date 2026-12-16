@@ -137,6 +137,18 @@ $(TBIN)/test_ext: tests/unit/test_ext.c $(EXT_LIB) $(CORE_LIB)
 	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
 	    tests/unit/test_ext.c -L$(LIB) -leliza_ext -leliza_core
 
+# Fault injection: the core sources are compiled directly with the allocation
+# seam enabled (-DELZ_ENABLE_ALLOC_HOOK) so individual allocations can be made
+# to fail. Linked from objects, not the library, so the shipped core keeps its
+# zero-overhead allocator. See docs/05-testing.md §8.
+FAULT_CORE := src/core/arena.c src/core/sexpr.c src/core/parser.c \
+              src/core/engine.c src/core/embedded.c
+$(TBIN)/test_faults: tests/unit/test_faults.c tests/harness/alloc_hook.c \
+        $(FAULT_CORE) $(EMBED_SRC)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) -Itests/harness -DELZ_ENABLE_ALLOC_HOOK $(CFLAGS) $(LDFLAGS) -o $@ \
+	    tests/unit/test_faults.c tests/harness/alloc_hook.c $(FAULT_CORE) $(EMBED_SRC)
+
 .PHONY: test
 test: $(TEST_BIN)
 	@echo "== unit tests =="

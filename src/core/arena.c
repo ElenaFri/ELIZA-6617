@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/alloc.h"
+
 #define ELZ_ARENA_DEFAULT_BLOCK ((size_t)(16 * 1024))
 #define ELZ_ARENA_ALIGN (_Alignof(max_align_t))
 
@@ -28,7 +30,7 @@ static size_t align_up(size_t n, size_t align)
 
 static struct block *block_new(size_t payload)
 {
-    struct block *b = malloc(sizeof(*b) + payload);
+    struct block *b = ELZ_MALLOC(sizeof(*b) + payload);
     if (b == NULL) {
         return NULL;
     }
@@ -40,7 +42,7 @@ static struct block *block_new(size_t payload)
 
 elz_arena *elz_arena_create(size_t block_size)
 {
-    elz_arena *arena = malloc(sizeof(*arena));
+    elz_arena *arena = ELZ_MALLOC(sizeof(*arena));
     if (arena == NULL) {
         return NULL;
     }
@@ -73,6 +75,7 @@ void *elz_arena_alloc(elz_arena *arena, size_t size)
     if (arena == NULL) {
         return NULL;
     }
+    ELZ_ARENA_FAILPOINT();
     if (size == 0) {
         size = 1;
     }

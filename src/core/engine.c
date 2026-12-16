@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/alloc.h"
 #include "core/cstr.h"
 #include "core/script.h"
 
@@ -59,7 +60,7 @@ elz_status elz_session_create(const elz_script *script, elz_session **out)
     if (script == NULL || out == NULL) {
         return ELZ_ERR_INVALID;
     }
-    elz_session *se = malloc(sizeof(*se));
+    elz_session *se = ELZ_MALLOC(sizeof(*se));
     if (se == NULL) {
         return ELZ_ERR_NOMEM;
     }
