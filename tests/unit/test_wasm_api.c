@@ -2,41 +2,48 @@
 /* test_wasm_api.c — native validation of the WebAssembly binding.
  *
  * The export attributes are wasm-only (#ifdef __wasm__), so the same C compiles
- * and runs natively, letting us test the JS<->WASM marshaling contract and that
- * the binding drives the real engine. */
+ * and runs natively. All browser-facing logic (commands + engine) goes through
+ * elz_wasm_submit(), which returns a tagged-line protocol; we assert on it. */
 #include "harness.h"
 
 #include "wasm/wasm_api.h"
 
 #include <string.h>
 
+/* Write `msg` into the input buffer and submit it; returns the tagged output. */
+static const char *submit(const char *msg)
+{
+    memcpy(elz_wasm_input_ptr(), msg, strlen(msg) + 1);
+    return elz_wasm_submit((int)strlen(msg));
+}
+
 int main(void)
 {
-    CHECK(strstr(elz_wasm_version(), "ELIZA 6617") != NULL);
-    CHECK(strstr(elz_wasm_doctor_script(), "HOW DO YOU DO") != NULL);
-    CHECK(strstr(elz_wasm_greeting(), "PROBLEM") != NULL);
+    /* startup screen carries version + greeting */
+    const char *start = elz_wasm_startup();
+    CHECK(strstr(start, "ELIZA 6617") != NULL);
+    CHECK(strstr(start, "PROBLEM") != NULL);
 
-    char *buf = elz_wasm_input_ptr();
     int cap = elz_wasm_input_cap();
-    CHECK(buf != NULL);
+    CHECK(elz_wasm_input_ptr() != NULL);
     CHECK(cap > 0);
 
-    /* Write input the way the page does, then respond via the real engine. */
-    const char *msg = "Men are all alike.";
-    memcpy(buf, msg, strlen(msg));
-    const char *reply = elz_wasm_respond((int)strlen(msg));
-    CHECK(reply != NULL);
-    CHECK_EQ_STR(reply, "IN WHAT WAY");
+    /* a sentence is answered by the engine, tagged "eliza" */
+    CHECK(strstr(submit("Men are all alike."), "eliza\tIN WHAT WAY") != NULL);
 
-    /* Overlong / negative lengths are clamped, never overflow. */
-    CHECK(elz_wasm_respond(-5) != NULL);
-    CHECK(elz_wasm_respond(1 << 20) != NULL);
+    /* commands are handled in C */
+    CHECK(strstr(submit("/help"), "Commands:") != NULL);
+    CHECK(strstr(submit("/version"), "ELIZA 6617") != NULL);
+    CHECK(strstr(submit("/script"), "DOCTOR") != NULL);
+    CHECK(strstr(submit("/bogus"), "err\t") != NULL);
 
-    /* reset restores deterministic behaviour from the top */
-    elz_wasm_reset();
-    memcpy(buf, msg, strlen(msg));
-    reply = elz_wasm_respond((int)strlen(msg));
-    CHECK_EQ_STR(reply, "IN WHAT WAY");
+    /* /reset emits a clear directive and restarts deterministic behaviour */
+    CHECK(strstr(submit("/reset"), "clear") != NULL);
+    CHECK(strstr(submit("Men are all alike."), "eliza\tIN WHAT WAY") != NULL);
+
+    /* overlong / negative lengths are clamped, never overflow */
+    CHECK(elz_wasm_submit(-5) != NULL);
+    CHECK(elz_wasm_submit(1 << 20) != NULL);
 
     elz_wasm_internal_teardown();
 

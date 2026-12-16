@@ -30,28 +30,42 @@ Trade-off accepted: we write ~40 lines of JS marshaling by hand instead of using
 Emscripten's `cwrap`. This is deliberate — it keeps the payload tiny and the
 dependency surface at zero.
 
-## 2. The ABI (`src/wasm/wasm_api.h`)
+## 2. Where the logic lives: C, not JavaScript
 
-The page and module exchange NUL-terminated strings in linear memory. No `malloc`
-is needed for I/O: the module exposes a fixed input buffer the page writes into.
+WebAssembly in a browser **cannot touch the DOM, the keyboard, or the screen** —
+it is a pure compute module. So *some* JavaScript is unavoidable in any browser
+WASM app: it reads the input box, prints to the page, and marshals strings in and
+out of the module's linear memory. The design rule here is that JS does **only**
+that — it holds **no application logic**. Every decision (is this line a command?
+what does `/help` say? reset the engine? which ELIZA reply?) is made in C and
+compiled to WASM.
+
+To achieve that, the module exposes a single high-level entry point and returns a
+tiny **tagged-line protocol** the JS renders blindly:
+
+- each output line is either `"<tag>\t<text>"` (tag ∈ `eliza` / `sys` / `err`,
+  used as the CSS class) or the bare directive `"clear"` (clear the transcript).
+
+### Exported ABI (`src/wasm/wasm_api.h`)
 
 | Export | Purpose |
 |---|---|
-| `elz_wasm_version()` → ptr | `"ELIZA 6617 x.y.z"` |
-| `elz_wasm_greeting()` → ptr | opening line |
-| `elz_wasm_doctor_script()` → ptr | full embedded script text |
 | `elz_wasm_input_ptr()` → ptr | address of the fixed input buffer |
 | `elz_wasm_input_cap()` → int | capacity of that buffer |
-| `elz_wasm_respond(len)` → ptr | reply to `len` bytes now in the input buffer |
+| `elz_wasm_startup()` → ptr | the initial screen, as tagged lines |
+| `elz_wasm_submit(len)` → ptr | handle one line (command **or** sentence); returns tagged lines |
 | `memory` | the module's linear memory (exported) |
 
-Round trip: the page encodes the user's text (UTF-8), writes it at
-`elz_wasm_input_ptr()` (clamped to `elz_wasm_input_cap()`), calls
-`elz_wasm_respond(len)`, and decodes the returned NUL-terminated string.
+No `malloc` is needed for I/O: the page writes UTF-8 into the fixed input buffer
+(clamped to `elz_wasm_input_cap()`), calls `elz_wasm_submit(len)`, and renders the
+returned tagged string. The lower-level helpers (`elz_wasm_version`,
+`elz_wasm_respond`, `elz_wasm_reset`, …) stay in C for unit tests but are **not**
+exported to the browser, so `--gc-sections` drops the unused ones.
 
-Functions are exported with `__attribute__((export_name(...)))`, guarded by
-`#ifdef __wasm__` so the exact same source compiles **natively** for testing
-(`tests/unit/test_wasm_api.c` runs under the normal `make test`, GCC/Clang, ASan).
+Exports use `__attribute__((export_name(...)))` guarded by `#ifdef __wasm__`, so
+the exact same source compiles **natively**: `tests/unit/test_wasm_api.c` drives
+`elz_wasm_submit`/`startup` (commands + engine + the tagged protocol) under the
+normal `make test`, GCC/Clang, and ASan.
 
 ## 3. Build
 
@@ -71,10 +85,13 @@ committed web asset.
 ## 4. The page (`web/index.html`)
 
 A single self-contained file: inline CSS (retro green-on-black terminal) and an
-inline ES-module loader. It uses `WebAssembly.instantiateStreaming` (falling back to
-`arrayBuffer`), satisfies any stray import with a no-op `Proxy`, prints the version
-and greeting, then wires the input box through the ABI. No external requests, no
-analytics — it runs entirely client-side.
+inline ES-module loader. It uses `WebAssembly.instantiateStreaming` (falling back
+to `arrayBuffer`) and satisfies any stray import with a no-op `Proxy`. The script
+is a **thin renderer**: `boot()` renders `elz_wasm_startup()`; on submit it echoes
+the user's line, calls `elz_wasm_submit()`, and `render()` walks the tagged lines
+(apply the tag as a CSS class, or clear the transcript). It contains no commands,
+no help text, no reset logic — all of that is in C (§2). No external requests, no
+analytics; it runs entirely client-side.
 
 ## 5. Deployment (rebuilt on every push)
 

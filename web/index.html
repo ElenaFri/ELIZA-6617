@@ -77,43 +77,25 @@
     return dec.decode(bytes.subarray(ptr >>> 0, end));
   }
 
-  function respond(text) {
+  // Marshal one line into the module and return its tagged response. All logic
+  // (commands, engine) is in C; this only moves bytes and reads the result.
+  function submit(text) {
     const ptr = ex.elz_wasm_input_ptr() >>> 0;
     const cap = ex.elz_wasm_input_cap();
     const bytes = enc.encode(text);
     const n = Math.min(bytes.length, cap - 1);
     new Uint8Array(mem.buffer, ptr, cap).set(bytes.subarray(0, n));
-    return cstr(ex.elz_wasm_respond(n));
+    return cstr(ex.elz_wasm_submit(n));
   }
 
-  // Slash-commands, mirroring the native terminal. Returns true if handled.
-  function command(text) {
-    const t = text.trim();
-    if (t[0] !== "/") return false;
-    switch (t.slice(1).split(/\s+/)[0].toLowerCase()) {
-      case "help":
-        println("Commands: /help  /version  /script  /reset  /quit", "sys");
-        println("Anything else you type is sent to ELIZA.", "sys");
-        return true;
-      case "version":
-        println(cstr(ex.elz_wasm_version()), "sys");
-        return true;
-      case "script":
-        println("Active script: built-in DOCTOR (Weizenbaum, CACM 1966).", "sys");
-        println(cstr(ex.elz_wasm_greeting()), "eliza");
-        return true;
-      case "reset":
-        ex.elz_wasm_reset();
-        log.replaceChildren();
-        println("(conversation reset)", "sys");
-        println(cstr(ex.elz_wasm_greeting()), "eliza");
-        return true;
-      case "quit":
-        println("There's nowhere to go in a browser — just close the tab. :)", "sys");
-        return true;
-      default:
-        println("Unknown command: " + t + "  (try /help)", "err");
-        return true;
+  // Render the C tagged-line protocol: "<tag>\t<text>" lines, or a bare "clear".
+  function render(tagged) {
+    for (const line of tagged.split("\n")) {
+      if (!line) continue;
+      if (line === "clear") { log.replaceChildren(); continue; }
+      const i = line.indexOf("\t");
+      if (i < 0) { println(line, "eliza"); continue; }
+      println(line.slice(i + 1), line.slice(0, i));
     }
   }
 
@@ -131,9 +113,7 @@
     mem = ex.memory;
     if (ex._initialize) ex._initialize();
 
-    println(cstr(ex.elz_wasm_version()), "sys");
-    println("Type /help for commands.", "sys");
-    println(cstr(ex.elz_wasm_greeting()), "eliza");
+    render(cstr(ex.elz_wasm_startup()));
     input.disabled = false;
     input.placeholder = "type here, or /help for commands…";
     input.focus();
@@ -146,7 +126,7 @@
     println("> " + text, "you");
     input.value = "";
     try {
-      if (!command(text)) println(respond(text), "eliza");
+      render(submit(text));
     } catch (err) {
       println("error: " + err, "err");
     }

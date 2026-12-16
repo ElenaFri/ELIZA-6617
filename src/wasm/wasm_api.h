@@ -28,6 +28,15 @@ const char *elz_wasm_respond(int len);
 /* Restart the conversation (clear round-robin cursors and the memory queue). */
 void elz_wasm_reset(void);
 
+/* The initial screen, as tagged lines (see below). */
+const char *elz_wasm_startup(void);
+
+/* Handle one submitted line (a slash-command or a sentence) and return the
+ * lines to display. The result is a tiny tagged protocol: each line is either
+ * "<tag>\t<text>" (tag is one of eliza/sys/err) or the bare directive "clear".
+ * This keeps *all* application logic in C; the browser JS is only a renderer. */
+const char *elz_wasm_submit(int len);
+
 #ifndef __wasm__
 /* Native-only: release the lazily-created script/session (used by tests so
  * they leave no leaks; not exported to the browser). */

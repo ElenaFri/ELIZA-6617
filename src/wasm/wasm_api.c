@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* wasm_api.c — WebAssembly binding for the web page. See docs/08-webassembly.md.
  *
- * Drives the real deterministic engine over the embedded DOCTOR script. The
- * script and session are created once (lazily) and live for the page's
- * lifetime. Strings are exchanged in linear memory: the page writes input at
- * elz_wasm_input_ptr(), then calls elz_wasm_respond(len). */
+ * All application logic lives here in C: elz_wasm_submit() decides whether a line
+ * is a slash-command or a sentence, runs the engine, and returns the lines to
+ * display as a tiny tagged protocol ("tag\ttext\n", plus a bare "clear\n"
+ * directive). The browser's JavaScript is only a dumb renderer + DOM shell,
+ * because WebAssembly cannot touch the DOM itself. */
 #include <stddef.h>
+#include <string.h>
 
 #include "eliza/eliza.h"
 
@@ -19,8 +21,10 @@
 #endif
 
 #define ELZ_WASM_INPUT_CAP ((size_t)1024)
+#define ELZ_WASM_OUT_CAP ((size_t)4096)
 
 static char g_input[ELZ_WASM_INPUT_CAP];
+static char g_out[ELZ_WASM_OUT_CAP];
 static elz_script *g_script;
 static elz_session *g_session;
 
@@ -40,24 +44,89 @@ static elz_session *ensure_init(void)
     return g_session;
 }
 
-WASM_API(elz_wasm_version)
+/* --- tagged output helpers --- */
+
+static size_t out_append(size_t pos, const char *s)
+{
+    while (*s != '\0' && pos < ELZ_WASM_OUT_CAP - 1) {
+        g_out[pos++] = *s++;
+    }
+    return pos;
+}
+
+static size_t out_line(size_t pos, const char *tag, const char *text)
+{
+    pos = out_append(pos, tag);
+    if (pos < ELZ_WASM_OUT_CAP - 1) {
+        g_out[pos++] = '\t';
+    }
+    pos = out_append(pos, text);
+    if (pos < ELZ_WASM_OUT_CAP - 1) {
+        g_out[pos++] = '\n';
+    }
+    return pos;
+}
+
+/* Does `line` begin with "/name" as a whole word? */
+static int cmd_is(const char *line, const char *name)
+{
+    if (line[0] != '/') {
+        return 0;
+    }
+    const char *a = line + 1;
+    for (const char *b = name; *b != '\0'; ++a, ++b) {
+        if (*a != *b) {
+            return 0;
+        }
+    }
+    return *a == '\0' || *a == ' ' || *a == '\t';
+}
+
+/* --- low-level helpers (not exported to the browser; used by tests/startup) --- */
+
 const char *elz_wasm_version(void)
 {
     return elz_version_string();
 }
 
-WASM_API(elz_wasm_doctor_script)
 const char *elz_wasm_doctor_script(void)
 {
     return elz_core_builtin_doctor_text(NULL);
 }
 
-WASM_API(elz_wasm_greeting)
 const char *elz_wasm_greeting(void)
 {
     elz_session *s = ensure_init();
     return s != NULL ? elz_session_greeting(s) : "";
 }
+
+const char *elz_wasm_respond(int len)
+{
+    elz_session *s = ensure_init();
+    if (s == NULL) {
+        return "";
+    }
+    size_t n = len < 0 ? 0 : (size_t)len;
+    if (n > ELZ_WASM_INPUT_CAP - 1) {
+        n = ELZ_WASM_INPUT_CAP - 1;
+    }
+    g_input[n] = '\0';
+    const char *reply = NULL;
+    if (elz_session_respond(s, g_input, &reply) != ELZ_OK || reply == NULL) {
+        return "";
+    }
+    return reply;
+}
+
+void elz_wasm_reset(void)
+{
+    elz_session *s = ensure_init();
+    if (s != NULL) {
+        elz_session_reset(s);
+    }
+}
+
+/* --- browser-facing API (exported) --- */
 
 WASM_API(elz_wasm_input_ptr)
 char *elz_wasm_input_ptr(void)
@@ -71,33 +140,74 @@ int elz_wasm_input_cap(void)
     return (int)ELZ_WASM_INPUT_CAP;
 }
 
-WASM_API(elz_wasm_reset)
-void elz_wasm_reset(void)
+WASM_API(elz_wasm_startup)
+const char *elz_wasm_startup(void)
 {
     elz_session *s = ensure_init();
-    if (s != NULL) {
-        elz_session_reset(s);
-    }
+    size_t pos = 0;
+    pos = out_line(pos, "sys", elz_version_string());
+    pos = out_line(pos, "sys", "Type /help for commands.");
+    pos = out_line(pos, "eliza", s != NULL ? elz_session_greeting(s) : "");
+    g_out[pos] = '\0';
+    return g_out;
 }
 
-WASM_API(elz_wasm_respond)
-const char *elz_wasm_respond(int len)
+WASM_API(elz_wasm_submit)
+const char *elz_wasm_submit(int len)
 {
     elz_session *s = ensure_init();
     if (s == NULL) {
-        return "";
+        g_out[0] = '\0';
+        return g_out;
     }
+
     size_t n = len < 0 ? 0 : (size_t)len;
     if (n > ELZ_WASM_INPUT_CAP - 1) {
         n = ELZ_WASM_INPUT_CAP - 1;
     }
     g_input[n] = '\0';
 
-    const char *reply = NULL;
-    if (elz_session_respond(s, g_input, &reply) != ELZ_OK || reply == NULL) {
-        return "";
+    /* trim surrounding whitespace */
+    char *t = g_input;
+    while (*t == ' ' || *t == '\t') {
+        t++;
     }
-    return reply;
+    size_t L = strlen(t);
+    while (L > 0 && (t[L - 1] == ' ' || t[L - 1] == '\t' || t[L - 1] == '\n' ||
+                     t[L - 1] == '\r')) {
+        t[--L] = '\0';
+    }
+
+    size_t pos = 0;
+    if (t[0] == '/') {
+        if (cmd_is(t, "help")) {
+            pos = out_line(pos, "sys", "Commands: /help  /version  /script  /reset  /quit");
+            pos = out_line(pos, "sys", "Anything else you type is sent to ELIZA.");
+        } else if (cmd_is(t, "version")) {
+            pos = out_line(pos, "sys", elz_version_string());
+        } else if (cmd_is(t, "script")) {
+            pos = out_line(pos, "sys",
+                           "Active script: built-in DOCTOR (Weizenbaum, CACM 1966).");
+            pos = out_line(pos, "eliza", elz_session_greeting(s));
+        } else if (cmd_is(t, "reset")) {
+            elz_session_reset(s);
+            pos = out_append(pos, "clear\n");
+            pos = out_line(pos, "sys", "(conversation reset)");
+            pos = out_line(pos, "eliza", elz_session_greeting(s));
+        } else if (cmd_is(t, "quit") || cmd_is(t, "exit")) {
+            pos = out_line(pos, "sys",
+                           "There's nowhere to go in a browser - just close the tab. :)");
+        } else {
+            pos = out_line(pos, "err", "Unknown command (try /help)");
+        }
+    } else {
+        const char *reply = NULL;
+        if (elz_session_respond(s, t, &reply) == ELZ_OK && reply != NULL) {
+            pos = out_line(pos, "eliza", reply);
+        }
+    }
+    g_out[pos] = '\0';
+    return g_out;
 }
 
 #ifndef __wasm__
