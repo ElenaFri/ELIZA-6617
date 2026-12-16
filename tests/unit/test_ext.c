@@ -52,6 +52,22 @@ int main(void)
     /* a new emotion word is recognised by the enlarged SAD set */
     CHECK(strstr(reply(se, "i am miserable"), "MISERABLE") != NULL);
 
+    /* The enriched YES keyword reads the *flavour* of an affirmation instead of
+     * answering everything with one generic line. It reflects stated beliefs,
+     * hands substantive statements to the keyword that handles them best (so
+     * "yes i am sad" earns the same empathy as "i am sad"), routes hedges and
+     * reasons to the PERHAPS/BECAUSE handlers, and distinguishes emphatic,
+     * agreeing, reluctant and bare affirmations. */
+    CHECK_EQ_STR(reply(se, "yes i think so"), "WHY DO YOU THINK THAT"); /* belief  */
+    CHECK(strstr(reply(se, "yes i am sad"), "SAD") != NULL);       /* -> I keyword  */
+    CHECK(strstr(reply(se, "yes you are right"), "RIGHT") != NULL); /* -> YOU keyword */
+    CHECK_EQ_STR(reply(se, "yes maybe"), "YOU DON'T SEEM QUITE CERTAIN"); /* ->PERHAPS */
+    CHECK_EQ_STR(reply(se, "yes absolutely"), "YOU SOUND VERY SURE OF THAT"); /* emphatic */
+    CHECK_EQ_STR(reply(se, "yes of course"), "YOU TAKE THAT FOR GRANTED");
+    CHECK_EQ_STR(reply(se, "yes exactly"), "I AM GLAD WE SEE IT THE SAME WAY");
+    CHECK_EQ_STR(reply(se, "yes i guess"), "YOU DON'T SOUND VERY CONVINCED"); /* reluctant */
+    CHECK_EQ_STR(reply(se, "yes"), "YOU SEEM QUITE POSITIVE");     /* bare: generic */
+
     elz_session_destroy(se);
     elz_script_free(s);
 

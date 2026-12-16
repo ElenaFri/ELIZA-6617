@@ -308,12 +308,70 @@ START
         (YOU'RE NOT REALLY TALKING ABOUT ME - ARE YOU)
         (WHAT ARE YOUR FEELINGS NOW)))
 
+; YES is deliberately rich (this is the non-historical script). Order matters:
+; the engine takes the first decomposition that matches, so the most specific
+; and most telling cases come first. Substantive statements are handed off to
+; the keyword that already handles them well (I, YOU, PERHAPS, BECAUSE) via
+; '=' redirects, so an affirmation inherits the full depth of the script.
 (YES
+    ; --- reluctant affirmation: "yes i guess / yes i suppose" ---
+    ((0 YOU (* GUESS SUPPOSE RECKON) 0)
+        (YOU DON'T SOUND VERY CONVINCED)
+        (YOU SEEM RELUCTANT TO SAY SO - WHY)
+        (WHAT WOULD HELP YOU FEEL MORE SURE)
+        (YOU ONLY 3 SO))
+    ; --- a stated belief: "yes i think / believe / wish ..." (FEEL is left for
+    ; the I keyword, which has dedicated handling for feelings) ---
+    ((0 YOU (* THINK BELIEVE WISH) 0)
+        (WHY DO YOU 3 THAT)
+        (WHAT MAKES YOU 3 SO)
+        (AND HOW SURE ARE YOU OF THAT)
+        (DO YOU OFTEN 3 THAT))
+    ; --- statements about both of us: route by who is acting on whom ---
+    ((0 YOU 0 I 0)       ; "yes i <verb> you"  -> the user's statement
+        (=I))
+    ((0 I 0 YOU 0)       ; "yes you <verb> me" -> a statement about me
+        (=YOU))
+    ; --- substantive statements defer to the keyword that handles them best;
+    ; PRE drops the leading 'yes' so the handoff reads cleanly (no echoed YES) ---
+    ((0 YOU 0)           ; "yes i ..."  -> the I keyword
+        (PRE (2 3) (=I)))
+    ((0 I 0)             ; "yes you ..." -> the YOU keyword
+        (PRE (2 3) (=YOU)))
+    ; --- hedged affirmation with no other content -> the uncertainty handler ---
+    ((0 (* MAYBE PERHAPS PROBABLY POSSIBLY SOMETIMES SOMEWHAT OCCASIONALLY KINDA SORTA) 0)
+        (=PERHAPS))
+    ; --- a reason offered after 'yes' -> the reason handler ---
+    ((0 BECAUSE 0)
+        (=BECAUSE))
+    ; --- emphatic, unqualified affirmation ---
+    ((0 (* ABSOLUTELY DEFINITELY DEFINATELY CERTAINLY COMPLETELY TOTALLY UTTERLY OBVIOUSLY CLEARLY SURELY POSITIVELY UNDOUBTEDLY INDEED VERY) 0)
+        (YOU SOUND VERY SURE OF THAT)
+        (YOU SEEM TO HAVE NO DOUBTS AT ALL)
+        (WHAT MAKES YOU SO CERTAIN)
+        (CAN ANYONE BE THAT SURE OF ANYTHING))
+    ; --- "yes OF COURSE": taken for granted ---
+    ((0 COURSE 0)
+        (YOU TAKE THAT FOR GRANTED)
+        (WHY IS IT SO OBVIOUS TO YOU)
+        (NOTHING IS EVER QUITE THAT SIMPLE - IS IT))
+    ; --- agreeing that I am right ---
+    ((0 (* EXACTLY RIGHT CORRECT TRUE PRECISELY) 0)
+        (I AM GLAD WE SEE IT THE SAME WAY)
+        (SO YOU FEEL I UNDERSTAND YOU)
+        (WHAT ELSE SEEMS CLEAR TO YOU))
+    ; --- enthusiastic affirmation ---
+    ((0 (* PLEASE GLADLY HAPPILY) 0)
+        (YOU SEEM EAGER)
+        (WHAT MAKES YOU SO WILLING))
+    ; --- a plain, unelaborated 'yes' ---
     ((0)
         (YOU SEEM QUITE POSITIVE)
         (YOU ARE SURE)
         (I SEE)
-        (I UNDERSTAND)))
+        (I UNDERSTAND)
+        (CAN YOU TELL ME MORE)
+        (WHAT MAKES YOU SAY SO)))
 
 (NO
     ((0)
