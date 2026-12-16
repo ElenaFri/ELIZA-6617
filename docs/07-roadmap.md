@@ -99,13 +99,20 @@ cursor starts at the last transform; an empty keystack prefers a memory recall
 over `NONE`. Remaining M3 polish (optional): file loading via `/script`, strict
 validation mode, and documenting any divergences from the original beyond CACM.
 
-## Milestone 4 — Terminal interface (F-CLI-*)
+## Milestone 4 — Terminal interface (F-CLI-*) ✅
 
-- [ ] ELIZA 6617 banner + retro TUI (F-CLI-01).
-- [ ] REPL with clean input handling (F-CLI-02).
-- [ ] `/help`, `/quit`, `/version`, `/script`, `/reset` (F-CLI-03).
-- [ ] Clean `SIGINT`/`SIGTERM`/EOF handling, terminal restore (F-CLI-04).
-- **Gate:** interactive app usable end-to-end; no leaks on exit paths.
+- [x] ELIZA 6617 banner + retro TUI (F-CLI-01) — `cli/banner.c`.
+- [x] REPL with clean input handling (F-CLI-02) — `cli/repl.c` (trim, empty-line
+      skip, prompt).
+- [x] `/help`, `/quit` (+`/exit`), `/version`, `/script`, `/reset` (F-CLI-03) —
+      `cli/commands.c`; plus `--version` / `--help` flags.
+- [x] Clean `SIGINT`/`SIGTERM`/EOF handling (F-CLI-04) — `cli/signals.c`
+      (`sigaction`, no `SA_RESTART`); SIGINT returns to a fresh prompt, SIGTERM/EOF
+      exit cleanly. The REPL is line-based (canonical mode), so no terminal state
+      needs restoring.
+- **Gate:** interactive app usable end-to-end (verified); all exit paths free the
+      session and script; command dispatcher unit-tested (`test_commands`) and
+      ASan/UBSan-clean. **Met.**
 
 ## Milestone 5 — Modern extensions (F-EXT-*, `ext` only)
 

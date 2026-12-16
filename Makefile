@@ -118,6 +118,12 @@ $(TBIN)/test_wasm_api: tests/unit/test_wasm_api.c src/wasm/wasm_api.c $(CORE_LIB
 	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
 	    tests/unit/test_wasm_api.c src/wasm/wasm_api.c -L$(LIB) -leliza_core
 
+# The command dispatcher lives in src/cli; compile it into its test binary.
+$(TBIN)/test_commands: tests/unit/test_commands.c src/cli/commands.c $(CORE_LIB)
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) -Itests/harness $(CFLAGS) $(LDFLAGS) -o $@ \
+	    tests/unit/test_commands.c src/cli/commands.c -L$(LIB) -leliza_core
+
 .PHONY: test
 test: $(TEST_BIN)
 	@echo "== unit tests =="
