@@ -32,6 +32,12 @@ int main(void)
     CHECK(elz_wasm_respond(-5) != NULL);
     CHECK(elz_wasm_respond(1 << 20) != NULL);
 
+    /* reset restores deterministic behaviour from the top */
+    elz_wasm_reset();
+    memcpy(buf, msg, strlen(msg));
+    reply = elz_wasm_respond((int)strlen(msg));
+    CHECK_EQ_STR(reply, "IN WHAT WAY");
+
     elz_wasm_internal_teardown();
 
     TEST_REPORT("wasm_api");

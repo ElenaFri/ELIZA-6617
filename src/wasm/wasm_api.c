@@ -71,6 +71,15 @@ int elz_wasm_input_cap(void)
     return (int)ELZ_WASM_INPUT_CAP;
 }
 
+WASM_API(elz_wasm_reset)
+void elz_wasm_reset(void)
+{
+    elz_session *s = ensure_init();
+    if (s != NULL) {
+        elz_session_reset(s);
+    }
+}
+
 WASM_API(elz_wasm_respond)
 const char *elz_wasm_respond(int len)
 {
