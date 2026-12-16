@@ -68,6 +68,17 @@ int main(void)
     CHECK_EQ_STR(reply(se, "yes i guess"), "YOU DON'T SOUND VERY CONVINCED"); /* reluctant */
     CHECK_EQ_STR(reply(se, "yes"), "YOU SEEM QUITE POSITIVE");     /* bare: generic */
 
+    /* NO is enriched the same way, with one crucial difference: a denied state
+     * is handled in the NO rule itself. Routing "no i am not sad" to the I
+     * keyword would drop the NOT and misread it as "i am sad"; here it must not. */
+    CHECK_EQ_STR(reply(se, "no"), "ARE YOU SAYING 'NO' JUST TO BE NEGATIVE");
+    CHECK_EQ_STR(reply(se, "no i am not sad"), "WHAT ARE YOU THEN"); /* NOT kept */
+    CHECK(strstr(reply(se, "no i am not sad"), "SORRY") == NULL);    /* no false empathy */
+    CHECK_EQ_STR(reply(se, "no not really"), "YOU DON'T SOUND ENTIRELY SURE");
+    CHECK_EQ_STR(reply(se, "no thank you"), "THERE IS NO NEED TO BE SO POLITE");
+    CHECK(strstr(reply(se, "no you are not helpful"), "NOT HELPFUL") != NULL); /* ->YOU keeps NOT */
+    CHECK_EQ_STR(reply(se, "no absolutely not"), "YOU ARE VERY FIRM ABOUT THAT");
+
     elz_session_destroy(se);
     elz_script_free(s);
 

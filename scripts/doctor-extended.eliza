@@ -373,12 +373,69 @@ START
         (CAN YOU TELL ME MORE)
         (WHAT MAKES YOU SAY SO)))
 
+; NO mirrors YES: it reads the KIND of refusal rather than giving one blanket
+; reply, and hands substantive denials to the keyword that handles them best
+; (I, YOU, PERHAPS, BECAUSE). Note the asymmetry with YES: "no i am not <state>"
+; is handled HERE on purpose, because the I keyword's emotion rules would drop
+; the NOT and mistake "i am not sad" for "i am sad".
 (NO
+    ; --- softened / hesitant negation: "no not really / not quite / not sure" ---
+    ((0 NOT (* REALLY QUITE SURE EXACTLY CERTAIN ENTIRELY PARTICULARLY) 0)
+        (YOU DON'T SOUND ENTIRELY SURE)
+        (WHY SO HESITANT)
+        (WHAT WOULD MAKE IT A CLEARER NO))
+    ; --- polite decline: "no thanks / no thank you" ---
+    ((0 (* THANKS THANK) 0)
+        (THERE IS NO NEED TO BE SO POLITE)
+        (YOU CAN BE FRANK WITH ME)
+        (WHY DO YOU DECLINE))
+    ; --- denial of a state: "no i am not ..." (keep the NOT; see note above) ---
+    ((0 YOU ARE NOT 0)
+        (WHAT ARE YOU THEN)
+        (ARE YOU SURE YOU ARE NOT 5)
+        (WHY DO YOU DENY BEING 5)
+        (SO YOU DO NOT FEEL 5))
+    ; --- a contrary belief: "no i think / believe / wish ..." ---
+    ((0 YOU (* THINK BELIEVE WISH) 0)
+        (WHY DO YOU 3 THAT)
+        (WHAT MAKES YOU 3 OTHERWISE)
+        (AND HOW SURE ARE YOU OF THAT))
+    ; --- statements about both of us: route by who is acting on whom ---
+    ((0 YOU 0 I 0)       ; "no i <verb> you"
+        (=I))
+    ((0 I 0 YOU 0)       ; "no you <verb> me"
+        (=YOU))
+    ; --- substantive denials defer to the keyword that handles them (the I
+    ; keyword's don't/can't rules keep the negation); PRE drops the leading NO ---
+    ((0 YOU 0)           ; "no i don't / can't / want ..."
+        (PRE (2 3) (=I)))
+    ((0 I 0)             ; "no you ..."  (its wild keeps any 'not')
+        (PRE (2 3) (=YOU)))
+    ; --- hedged negation with no other content -> the uncertainty handler ---
+    ((0 (* MAYBE PERHAPS PROBABLY POSSIBLY SOMETIMES) 0)
+        (=PERHAPS))
+    ; --- a reason for the refusal -> the reason handler ---
+    ((0 BECAUSE 0)
+        (=BECAUSE))
+    ; --- absolute negation: "no never" ---
+    ((0 NEVER 0)
+        (REALLY, NEVER)
+        (CAN YOU THINK OF A SINGLE EXCEPTION)
+        (NOT EVEN ONCE)
+        (SURELY THERE WAS SOME TIME))
+    ; --- emphatic refusal: "no absolutely not / definitely not" ---
+    ((0 (* ABSOLUTELY DEFINITELY CERTAINLY POSITIVELY TOTALLY COMPLETELY UTTERLY) 0)
+        (YOU ARE VERY FIRM ABOUT THAT)
+        (WHAT MAKES YOU SO CERTAIN IT IS NOT SO)
+        (YOU LEAVE NO ROOM FOR DOUBT))
+    ; --- a plain, unelaborated 'no' ---
     ((0)
         (ARE YOU SAYING 'NO' JUST TO BE NEGATIVE)
         (YOU ARE BEING A BIT NEGATIVE)
         (WHY NOT)
-        (WHY 'NO')))
+        (WHY 'NO')
+        (WHAT MAKES YOU SO SURE)
+        (CAN YOU TELL ME WHY NOT)))
 
 (MY = YOUR 2
     ((0 YOUR 0 (/FAMILY) 0)
