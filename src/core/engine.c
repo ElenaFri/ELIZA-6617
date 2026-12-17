@@ -109,7 +109,7 @@ static bool is_delim_char(char c)
  * word "BUT": on a delimiter, stop if a keyword was found, else drop the words
  * scanned so far and continue. [FIDELITY] "BUT" as a delimiter is required by
  * the CACM transcript. */
-static void scan(const elz_script *s, const char *in, char *store, char **words,
+static void scan(const elz_script *s, const char *in, char *store, const char **words,
                  int *nwords, const elz_keyword **keys, int *nkeys)
 {
     int nw = 0;
@@ -170,7 +170,7 @@ static void scan(const elz_script *s, const char *in, char *store, char **words,
         }
 
         if (nw < ELZ_MAX_WORDS) {
-            words[nw++] = (char *)working;
+            words[nw++] = working;
         }
         if (de != NULL && de->is_keyword && nk < ELZ_MAX_WORDS) {
             keys[nk++] = de;
@@ -208,7 +208,7 @@ static bool word_in_set(const char *w, const char *const *set, int n)
 }
 
 static bool match(const elz_script *s, const elz_decomp_elem *d, int nd, int pi,
-                  char *const *words, int nw, int wi, span *comp)
+                  const char *const *words, int nw, int wi, span *comp)
 {
     if (pi == nd) {
         return wi == nw;
@@ -274,7 +274,7 @@ static size_t emit_word(char *out, size_t pos, bool *first, const char *w)
 }
 
 static void build_reply(char *out, const elz_rpart *parts, int nparts,
-                        char *const *words, const span *comp, int ncomp)
+                        const char *const *words, const span *comp, int ncomp)
 {
     size_t pos = 0;
     bool first = true;
@@ -294,13 +294,13 @@ static void build_reply(char *out, const elz_rpart *parts, int nparts,
 }
 
 /* Build a word list from a PRE template (for reprocessing). */
-static int build_words(const elz_rpart *parts, int nparts, char *const *words,
-                       const span *comp, int ncomp, char **out, int cap)
+static int build_words(const elz_rpart *parts, int nparts, const char *const *words,
+                       const span *comp, int ncomp, const char **out, int cap)
 {
     int n = 0;
     for (int i = 0; i < nparts && n < cap; ++i) {
         if (parts[i].lit != NULL) {
-            out[n++] = (char *)parts[i].lit;
+            out[n++] = parts[i].lit;
         } else {
             int ci = parts[i].ref - 1;
             if (ci >= 0 && ci < ncomp) {
@@ -317,9 +317,10 @@ static int build_words(const elz_rpart *parts, int nparts, char *const *words,
 
 /* Returns true and fills se->reply on success; false means "no response from
  * this keyword" (try the next keyword on the stack). */
-static bool transform(elz_session *se, const elz_keyword *kw, char **words, int nwords)
+static bool transform(elz_session *se, const elz_keyword *kw, const char **words,
+                      int nwords)
 {
-    char *prebuf[ELZ_MAX_WORDS];
+    const char *prebuf[ELZ_MAX_WORDS];
 
     for (int depth = 0; depth < ELZ_REDIRECT_DEPTH && kw != NULL; ++depth) {
         bool redirected = false;
@@ -378,7 +379,7 @@ static bool transform(elz_session *se, const elz_keyword *kw, char **words, int 
 
 /* ---------------------------------------------------------------- memory */
 
-static void memory_push(elz_session *se, char **words, int nwords)
+static void memory_push(elz_session *se, const char **words, int nwords)
 {
     const elz_script *s = se->s;
     int idx = se->cursor[s->mem_cursor_id];
@@ -444,7 +445,7 @@ static void none_reply(elz_session *se)
 /* --------------------------------------------------------- observability */
 
 /* Snapshot the normalised tokens as a space-joined display string. */
-static void record_tokens(elz_session *se, char *const *words, int nwords)
+static void record_tokens(elz_session *se, const char *const *words, int nwords)
 {
     size_t pos = 0;
     for (int i = 0; i < nwords; ++i) {
@@ -467,7 +468,7 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
     }
 
     char store[ELZ_TOK_STORE];
-    char *words[ELZ_MAX_WORDS];
+    const char *words[ELZ_MAX_WORDS];
     const elz_keyword *keys[ELZ_MAX_WORDS];
     int nwords = 0;
     int nkeys = 0;
