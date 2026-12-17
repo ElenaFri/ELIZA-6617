@@ -496,16 +496,91 @@ START
         (DOES THAT SUGGEST ANYTHING ELSE WHICH BELONGS TO YOU)
         (IS IT IMPORTANT TO YOU THAT 2 3)))
 
+; --- Modal verbs (enriched, non-historical) ---
+; Like WHY, the I<->YOU substitution flips the pronoun: "can you X" arrives as
+; CAN I (a question about me, to deflect) and "can I X" as CAN YOU (about the
+; user). CAN/COULD/WOULD/WILL stay rank 0, so they only win as questions (the
+; modal comes first); statements like "i would like ..." go to the I keyword.
+; SHOULD and MUST are ranked so their statement forms ("i should/must ...") win
+; over the generic I echo, since obligation is worth engaging with.
+
 (CAN
     ((0 CAN I 0)
         (YOU BELIEVE I CAN 4 DON'T YOU)
-        (=WHAT)
+        (PERHAPS YOU WOULD LIKE TO BE ABLE TO 4 YOURSELF)
+        (WHETHER I CAN 4 IS HARDLY THE POINT)
         (YOU WANT ME TO BE ABLE TO 4)
-        (PERHAPS YOU WOULD LIKE TO BE ABLE TO 4 YOURSELF))
+        (=WHAT))
     ((0 CAN YOU 0)
         (WHETHER OR NOT YOU CAN 4 DEPENDS ON YOU MORE THAN ON ME)
         (DO YOU WANT TO BE ABLE TO 4)
         (PERHAPS YOU DON'T WANT TO 4)
+        (WHAT WOULD IT TAKE FOR YOU TO 4)
+        (=WHAT)))
+
+(COULD
+    ((0 COULD I 0)
+        (WHAT MAKES YOU THINK I COULD 4)
+        (PERHAPS YOU WISH YOU COULD 4 YOURSELF)
+        (=WHAT))
+    ((0 COULD YOU 0)
+        (WHAT WOULD IT MEAN IF YOU COULD 4)
+        (DO YOU WANT TO BE ABLE TO 4)
+        (WHAT HOLDS YOU BACK)
+        (=WHAT)))
+
+(WOULD
+    ((0 WOULD I 0)
+        (WHY DO YOU WONDER WHETHER I WOULD 4)
+        (DOES IT MATTER TO YOU WHETHER I WOULD 4)
+        (=WHAT))
+    ((0 WOULD YOU 0)
+        (DO YOU THINK YOU WOULD 4)
+        (WHAT MAKES YOU WONDER IF YOU WOULD 4)
+        (WOULD YOU LIKE TO 4)
+        (=WHAT)))
+
+(WILL
+    ((0 WILL I 0)
+        (PERHAPS I WILL 4 - PERHAPS NOT)
+        (DO YOU WANT ME TO 4)
+        (WHY IS IT IMPORTANT WHETHER I WILL 4)
+        (=WHAT))
+    ((0 WILL YOU 0)
+        (DO YOU THINK YOU WILL 4)
+        (WHAT MAKES YOU UNSURE WHETHER YOU WILL 4)
+        (WOULD YOU LIKE TO 4)
+        (=WHAT)))
+
+(SHOULD 2
+    ((0 SHOULD YOU 0)
+        (WHAT DO YOU THINK YOU SHOULD DO)
+        (DO YOU WANT ME TO TELL YOU WHAT TO DO)
+        (WHAT WOULD HAPPEN IF YOU DID)
+        (ONLY YOU CAN ANSWER THAT))
+    ((0 YOU SHOULD 0)
+        (WHAT STOPS YOU)
+        (WHAT WOULD IT TAKE FOR YOU TO 4)
+        (WHO DECIDED YOU SHOULD 4)
+        (DO YOU REALLY WANT TO 4))
+    ((0 SHOULD I 0)
+        (WE ARE HERE TO TALK ABOUT YOU - NOT ME)
+        (WHY ASK WHAT I SHOULD DO)
+        (=WHAT))
+    ((0)
+        (=WHAT)))
+
+(MUST 2
+    ((0 YOU MUST 0)
+        (WHAT WOULD HAPPEN IF YOU DIDN'T)
+        (WHO SAYS YOU MUST 4)
+        (DO YOU REALLY HAVE TO 4)
+        (WHY MUST YOU 4))
+    ((0 MUST YOU 0)
+        (IS IT REALLY NECESSARY)
+        (WHO IS REQUIRING THAT OF YOU)
+        (=WHAT))
+    ((0)
         (=WHAT)))
 
 (WHAT

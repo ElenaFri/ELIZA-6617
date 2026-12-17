@@ -96,6 +96,15 @@ int main(void)
     CHECK_EQ_STR(reply(se, "why me"), "DO YOU FEEL SINGLED OUT");
     CHECK(strstr(reply(se, "why dont you understand"), "DON'T UNDERSTAND") != NULL);
 
+    /* modal verbs: a question about me deflects, a question about the user
+     * reflects, advice-seeking is turned back, and obligation is challenged */
+    CHECK(strstr(reply(se, "can you help me"), "I CAN HELP") != NULL);      /* deflect */
+    CHECK(strstr(reply(se, "can i leave"), "DEPENDS ON YOU") != NULL);      /* reflect */
+    CHECK(strstr(reply(se, "could you explain"), "I COULD EXPLAIN") != NULL);
+    CHECK(strstr(reply(se, "would i be happier"), "WOULD BE HAPPIER") != NULL);
+    CHECK_EQ_STR(reply(se, "should i leave"), "WHAT DO YOU THINK YOU SHOULD DO");
+    CHECK_EQ_STR(reply(se, "i must be perfect"), "WHAT WOULD HAPPEN IF YOU DIDN'T");
+
     elz_session_destroy(se);
     elz_script_free(s);
 
