@@ -88,6 +88,14 @@ int main(void)
     /* a real topic still outranks the SORRY opener */
     CHECK(strstr(reply(se, "i am sorry i hate my job"), "HATE") != NULL);
 
+    /* WHY distinguishes a question turned on ELIZA from genuine introspection
+     * (the I<->YOU substitution flips the pronoun), and handles rhetorical forms */
+    CHECK(strstr(reply(se, "why do you ask"), "MATTER") != NULL);  /* deflect     */
+    CHECK(strstr(reply(se, "why am i sad"), "SAD") != NULL);       /* introspect  */
+    CHECK_EQ_STR(reply(se, "why not"), "WHY NOT INDEED");
+    CHECK_EQ_STR(reply(se, "why me"), "DO YOU FEEL SINGLED OUT");
+    CHECK(strstr(reply(se, "why dont you understand"), "DON'T UNDERSTAND") != NULL);
+
     elz_session_destroy(se);
     elz_script_free(s);
 

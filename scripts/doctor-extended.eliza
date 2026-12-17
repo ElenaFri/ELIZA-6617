@@ -527,18 +527,61 @@ START
         (DOES THAT REASON SEEM TO EXPLAIN ANYTHING ELSE)
         (WHAT OTHER REASONS MIGHT THERE BE)))
 
+; WHY (enriched, non-historical). The I<->YOU substitution flips the pronoun, so
+; "why do you ..." arrives as WHY DO I (a question about me, to deflect) while
+; "why do I ..." arrives as WHY DO YOU (introspection, to explore). Rhetorical
+; forms (why not / why me / why should I) get their own replies; anything else
+; falls through to WHAT.
 (WHY
+    ; --- the question turned back on me: "why do / don't / can't / are you ..." ---
+    ((0 WHY DO I 0)
+        (WHY DOES IT MATTER TO YOU WHY I 5)
+        (ARE YOU MORE CONCERNED WITH ME THAN WITH YOURSELF)
+        (=WHAT))
     ((0 WHY DON'T I 0)
         (DO YOU BELIEVE I DON'T 5)
         (PERHAPS I WILL 5 IN GOOD TIME)
         (SHOULD YOU 5 YOURSELF)
         (YOU WANT ME TO 5)
         (=WHAT))
+    ((0 WHY (* CAN'T CANNOT ARE WON'T) I 0)
+        (WE WERE SUPPOSED TO BE TALKING ABOUT YOU)
+        (WHY DOES THAT CONCERN YOU)
+        (PERHAPS YOU WONDER THAT ABOUT YOURSELF TOO)
+        (=WHAT))
+    ; --- introspection: "why am / do / don't I ..." ---
+    ((0 WHY ARE YOU 0)
+        (DO YOU OFTEN WONDER WHY YOU ARE 5)
+        (WHAT DO YOU THINK LIES BEHIND THAT)
+        (WHAT WOULD CHANGE IF YOU KNEW WHY YOU WERE 5))
+    ((0 WHY (* DO DON'T) YOU 0)
+        (WHAT DO YOU THINK IS THE REASON)
+        (DO YOU OFTEN ASK YOURSELF THAT)
+        (IS THERE AN ANSWER YOU ARE AFRAID TO FIND))
     ((0 WHY CAN'T YOU 0)
         (DO YOU THINK YOU SHOULD BE ABLE TO 5)
         (DO YOU WANT TO BE ABLE TO 5)
         (DO YOU BELIEVE THIS WILL HELP YOU TO 5)
         (HAVE YOU ANY IDEA WHY YOU CAN'T 5)
+        (=WHAT))
+    ; --- rhetorical / challenging: "why should I / why not / why me" ---
+    ((0 WHY SHOULD YOU 0)
+        (ONLY YOU CAN DECIDE THAT)
+        (WHAT WOULD HAPPEN IF YOU DID)
+        (WHAT MAKES YOU FEEL YOU SHOULDN'T))
+    ((0 WHY NOT 0)
+        (WHY NOT INDEED)
+        (WHAT WOULD HAPPEN IF YOU DID)
+        (IS SOMETHING HOLDING YOU BACK))
+    ((0 WHY YOU 0)
+        (DO YOU FEEL SINGLED OUT)
+        (WHY DO YOU THINK IT IS YOU)
+        (WHAT MAKES YOUR SITUATION DIFFERENT))
+    ; --- impersonal "why is / does / did / will ..." ---
+    ((0 WHY (* IS DOES DID WILL WOULD) 0)
+        (WHAT DO YOU THINK)
+        (THAT IS A HARD QUESTION - WHAT IS YOUR OWN GUESS)
+        (DO YOU EXPECT THERE IS A SIMPLE ANSWER)
         (=WHAT))
     (=WHAT))
 
