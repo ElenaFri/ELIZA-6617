@@ -79,6 +79,15 @@ int main(void)
     CHECK(strstr(reply(se, "no you are not helpful"), "NOT HELPFUL") != NULL); /* ->YOU keeps NOT */
     CHECK_EQ_STR(reply(se, "no absolutely not"), "YOU ARE VERY FIRM ABOUT THAT");
 
+    /* social acknowledgements + the "i don't know" idiom */
+    CHECK_EQ_STR(reply(se, "thank you"), "YOU'RE WELCOME");
+    CHECK_EQ_STR(reply(se, "ok"), "WHY ONLY 'OK'");
+    CHECK_EQ_STR(reply(se, "i am sorry"), "PLEASE DON'T APOLOGIZE");   /* SORRY, not I */
+    CHECK_EQ_STR(reply(se, "i dont know"), "WHAT WOULD HELP YOU UNDERSTAND BETTER");
+    CHECK_EQ_STR(reply(se, "ok i am not sad"), "WHAT ARE YOU THEN");   /* NOT kept */
+    /* a real topic still outranks the SORRY opener */
+    CHECK(strstr(reply(se, "i am sorry i hate my job"), "HATE") != NULL);
+
     elz_session_destroy(se);
     elz_script_free(s);
 

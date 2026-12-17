@@ -23,12 +23,53 @@
 
 START
 
-(SORRY
+; Ranked 1 (non-historical) so "i am sorry" / "i'm sorry" reaches SORRY rather
+; than the I keyword; still low enough that real topics (LOVE, HATE, LONELY...)
+; win when present.
+(SORRY 1
+    ((0 SORRY (* FOR ABOUT) 0)
+        (WHAT MAKES YOU FEEL SO REGRETFUL)
+        (THERE IS NO NEED TO APOLOGIZE TO ME)
+        (DO YOU OFTEN FEEL YOU HAVE DONE SOMETHING WRONG))
     ((0)
-        (PLEASE DON'T APOLIGIZE)
+        (PLEASE DON'T APOLOGIZE)
         (APOLOGIES ARE NOT NECESSARY)
         (WHAT FEELINGS DO YOU HAVE WHEN YOU APOLOGIZE)
-        (I'VE TOLD YOU THAT APOLOGIES ARE NOT REQUIRED)))
+        (I'VE TOLD YOU THAT APOLOGIES ARE NOT REQUIRED)
+        (IT'S ALL RIGHT - PLEASE GO ON)))
+
+; --- social acknowledgements (not part of the 1966 DOCTOR script) ---
+
+(THANKS
+    ((0)
+        (YOU'RE WELCOME)
+        (THERE IS NO NEED TO THANK ME)
+        (I AM GLAD IF THIS HELPS - PLEASE GO ON)
+        (WHAT MAKES YOU GRATEFUL JUST NOW)))
+
+(THANK (=THANKS))
+(THX (=THANKS))
+
+; OK/OKAY/ALRIGHT: a flat acknowledgement. Substantive content is still handed
+; to the keyword that handles it; "ok i am not ..." is kept here so the NOT is
+; not dropped by the I keyword (same reasoning as NO).
+(OK
+    ((0 YOU ARE NOT 0)
+        (WHAT ARE YOU THEN)
+        (SO YOU ARE NOT 5))
+    ((0 YOU 0)
+        (PRE (2 3) (=I)))
+    ((0 I 0)
+        (PRE (2 3) (=YOU)))
+    ((0)
+        (WHY ONLY 'OK')
+        (YOU DON'T SOUND VERY ENTHUSIASTIC)
+        (WHAT ELSE IS ON YOUR MIND)
+        (CAN YOU SAY MORE ABOUT HOW YOU FEEL)
+        (I SENSE SOME HESITATION)))
+
+(OKAY (=OK))
+(ALRIGHT (=OK))
 
 (DONT = DON'T)
 (CANT = CAN'T)
@@ -265,6 +306,12 @@ START
         (HAVE YOU TRIED)
         (PERHAPS YOU COULD 4 NOW)
         (DO YOU REALLY WANT TO BE ABLE TO 4))
+    ((0 YOU DON'T KNOW 0)
+        (WHAT WOULD HELP YOU UNDERSTAND BETTER)
+        (ARE YOU REALLY UNSURE - OR PERHAPS AVOIDING THE QUESTION)
+        (WHAT COMES TO MIND WHEN YOU TRY TO ANSWER)
+        (PERHAPS YOU KNOW MORE THAN YOU THINK)
+        (DON'T WORRY ABOUT BEING RIGHT - JUST GUESS))
     ((0 YOU DON'T 0)
         (DON'T YOU REALLY 4)
         (WHY DON'T YOU 4)
