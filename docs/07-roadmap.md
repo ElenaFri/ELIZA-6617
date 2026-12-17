@@ -121,9 +121,15 @@ validation mode, and documenting any divergences from the original beyond CACM.
 - [x] Enriched English vocabulary — `scripts/doctor-extended.eliza`, a
       non-historical superset (bigger emotion sets + FAMILY class; new keywords
       WORK/FRIEND/LOVE/HATE/MONEY/SLEEP/SCHOOL/LONELY). No engine change — pure data.
+- [x] Observability commands (F-EXT-03/04): `/trace` (which keyword /
+      decomposition / reassembly fired), `/debug` (normalised tokens + ranked
+      keystack), `/rules` (dump the active script's keyword table), `/stats`
+      (turns, memory depth, keyword count). Backed by a new engine introspection
+      API (`elz_session_trace/turns/memory_count/last_tokens/keystack/script`,
+      `elz_script_keyword_count/info`) — observability only, no behaviour change
+      and freestanding-safe, so the web demo offers the same commands.
 - [ ] French script (F-EXT-01) — needs UTF-8 first (accented letters).
 - [ ] UTF-8 handling (F-EXT-02).
-- [ ] `/debug`, `/trace` (F-EXT-03); `/rules`, `/stats` (F-EXT-04).
 - [ ] Conversation history + session save/restore (F-EXT-05).
 - [ ] Explore richer context handling (research spike).
 - **Gate:** `make core-only` still links (separation preserved,

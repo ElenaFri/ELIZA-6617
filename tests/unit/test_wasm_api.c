@@ -49,6 +49,31 @@ int main(void)
      * is trimmed before dispatch */
     CHECK(strstr(submit("  \t/version  \r\n"), "ELIZA 6617") != NULL);
 
+    /* observability commands (same C path as the CLI) */
+    CHECK(strstr(submit("/rules"), "keywords") != NULL);
+    CHECK(strstr(submit("/stats"), "turns:") != NULL);
+    CHECK(strstr(submit("/trace"), "trace: on") != NULL);
+    CHECK(strstr(submit("/debug"), "debug: on") != NULL);
+    /* with trace+debug on, a RULE reply carries the extra tagged lines */
+    {
+        const char *out = submit("men are all alike");
+        CHECK(strstr(out, "eliza\t") != NULL);
+        CHECK(strstr(out, "trace: keyword") != NULL);
+        CHECK(strstr(out, "tokens:") != NULL);
+        CHECK(strstr(out, "keystack:") != NULL);
+    }
+    /* NONE path: no keyword -> NONE trace + empty keystack */
+    {
+        const char *out = submit("zxqw");
+        CHECK(strstr(out, "trace: NONE fallback") != NULL);
+        CHECK(strstr(out, "(none)") != NULL);
+    }
+    /* MEMORY path: push via the MY memory keyword, then recall it */
+    submit("my problem is hard");
+    CHECK(strstr(submit("zxqw"), "trace: memory recall") != NULL);
+    CHECK(strstr(submit("/trace"), "trace: off") != NULL);
+    CHECK(strstr(submit("/debug"), "debug: off") != NULL);
+
     /* /reset emits a clear directive and restarts deterministic behaviour */
     CHECK(strstr(submit("/reset"), "clear") != NULL);
     CHECK(strstr(submit("Men are all alike."), "eliza\tIN WHAT WAY") != NULL);

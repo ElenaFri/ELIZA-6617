@@ -26,6 +26,7 @@ static char *trim(char *s)
 int elz_cli_run(elz_session *session, const char *script_label, FILE *in, FILE *out)
 {
     char line[1024];
+    elz_cli_flags flags = {0};
 
     for (;;) {
         if (elz_cli_sigterm) {
@@ -56,7 +57,7 @@ int elz_cli_run(elz_session *session, const char *script_label, FILE *in, FILE *
             continue;
         }
 
-        elz_cli_cmd cmd = elz_cli_dispatch(text, session, script_label, out);
+        elz_cli_cmd cmd = elz_cli_dispatch(text, session, script_label, &flags, out);
         if (cmd == ELZ_CLI_QUIT) {
             break;
         }
@@ -67,6 +68,12 @@ int elz_cli_run(elz_session *session, const char *script_label, FILE *in, FILE *
         const char *reply = NULL;
         if (elz_session_respond(session, text, &reply) == ELZ_OK && reply != NULL) {
             fprintf(out, "%s\n", reply);
+            if (flags.trace) {
+                elz_cli_print_trace(session, out);
+            }
+            if (flags.debug) {
+                elz_cli_print_debug(session, out);
+            }
         }
     }
 

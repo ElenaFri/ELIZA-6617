@@ -32,6 +32,12 @@ struct elz_session {
     int mem_head;
     int mem_count;
     char reply[ELZ_REPLY_LEN];
+    /* --- observability (recorded each turn; never affects the reply) --- */
+    unsigned long turns;
+    elz_trace trace;
+    const elz_keyword *dbg_keys[ELZ_MAX_WORDS];
+    int dbg_nkeys;
+    char dbg_tokens[ELZ_TOK_STORE];
 };
 
 typedef struct {
@@ -53,6 +59,10 @@ static void session_reset_state(elz_session *se)
     }
     se->mem_head = 0;
     se->mem_count = 0;
+    se->turns = 0;
+    se->dbg_nkeys = 0;
+    se->dbg_tokens[0] = '\0';
+    se->trace = (elz_trace){.path = ELZ_PATH_NONE, .decomp = -1, .reasm = -1};
 }
 
 elz_status elz_session_create(const elz_script *script, elz_session **out)
@@ -334,6 +344,11 @@ static bool transform(elz_session *se, const elz_keyword *kw, char **words, int 
             switch (re->kind) {
             case ELZ_R_NORMAL:
                 build_reply(se->reply, re->parts, re->nparts, words, comp, rule->ndecomp);
+                se->trace.path = ELZ_PATH_RULE;
+                se->trace.keyword = kw->word;
+                se->trace.rank = kw->rank;
+                se->trace.decomp = ri;
+                se->trace.reasm = idx;
                 return true;
             case ELZ_R_NEWKEY:
                 return false;
@@ -426,6 +441,23 @@ static void none_reply(elz_session *se)
     build_reply(se->reply, re->parts, re->nparts, NULL, comp, 0);
 }
 
+/* --------------------------------------------------------- observability */
+
+/* Snapshot the normalised tokens as a space-joined display string. */
+static void record_tokens(elz_session *se, char *const *words, int nwords)
+{
+    size_t pos = 0;
+    for (int i = 0; i < nwords; ++i) {
+        if (i > 0 && pos < sizeof(se->dbg_tokens) - 1) {
+            se->dbg_tokens[pos++] = ' ';
+        }
+        for (const char *p = words[i]; *p != '\0' && pos < sizeof(se->dbg_tokens) - 1; ++p) {
+            se->dbg_tokens[pos++] = *p;
+        }
+    }
+    se->dbg_tokens[pos] = '\0';
+}
+
 /* ---------------------------------------------------------------- respond */
 
 elz_status elz_session_respond(elz_session *se, const char *input, const char **reply)
@@ -442,8 +474,17 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
 
     scan(se->s, input, store, words, &nwords, keys, &nkeys);
 
+    /* Record the turn for introspection; this never affects the reply. */
+    se->turns++;
+    se->trace = (elz_trace){.path = ELZ_PATH_NONE, .decomp = -1, .reasm = -1,
+                            .nwords = nwords, .nkeys = nkeys};
+    record_tokens(se, words, nwords);
+    se->dbg_nkeys = 0;
+
     if (nkeys == 0) {
-        if (!memory_pop(se)) {
+        if (memory_pop(se)) {
+            se->trace.path = ELZ_PATH_MEMORY;
+        } else {
             none_reply(se);
         }
         *reply = se->reply;
@@ -451,6 +492,11 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
     }
 
     sort_keys(keys, nkeys);
+
+    se->dbg_nkeys = nkeys < ELZ_MAX_WORDS ? nkeys : ELZ_MAX_WORDS;
+    for (int i = 0; i < se->dbg_nkeys; ++i) {
+        se->dbg_keys[i] = keys[i];
+    }
 
     if (se->s->mem_keyword != NULL && se->s->nmem > 0 &&
         strcmp(keys[0]->word, se->s->mem_keyword) == 0) {
@@ -467,4 +513,66 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
     none_reply(se);
     *reply = se->reply;
     return ELZ_OK;
+}
+
+/* -------------------------------------------------------- introspection */
+
+const elz_trace *elz_session_trace(const elz_session *se)
+{
+    return se != NULL ? &se->trace : NULL;
+}
+
+unsigned long elz_session_turns(const elz_session *se)
+{
+    return se != NULL ? se->turns : 0;
+}
+
+int elz_session_memory_count(const elz_session *se)
+{
+    return se != NULL ? se->mem_count : 0;
+}
+
+const char *elz_session_last_tokens(const elz_session *se)
+{
+    return se != NULL ? se->dbg_tokens : "";
+}
+
+int elz_session_keystack(const elz_session *se, const char **words, int *ranks, int max)
+{
+    if (se == NULL) {
+        return 0;
+    }
+    int n = se->dbg_nkeys < max ? se->dbg_nkeys : max;
+    for (int i = 0; i < n; ++i) {
+        if (words != NULL) {
+            words[i] = se->dbg_keys[i]->word;
+        }
+        if (ranks != NULL) {
+            ranks[i] = se->dbg_keys[i]->rank;
+        }
+    }
+    return se->dbg_nkeys;
+}
+
+const elz_script *elz_session_script(const elz_session *se)
+{
+    return se != NULL ? se->s : NULL;
+}
+
+int elz_script_keyword_count(const elz_script *s)
+{
+    return s != NULL ? s->nkeys : 0;
+}
+
+int elz_script_keyword_info(const elz_script *s, int index, elz_keyword_info *out)
+{
+    if (s == NULL || out == NULL || index < 0 || index >= s->nkeys) {
+        return -1;
+    }
+    const elz_keyword *kw = &s->keys[index];
+    out->word = kw->word;
+    out->subst = kw->subst;
+    out->rank = kw->rank;
+    out->nrules = kw->nrules;
+    return 0;
 }

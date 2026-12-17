@@ -157,6 +157,52 @@ int main(void)
         CHECK(elz_session_respond(se, "my problem.", &r) == ELZ_OK);
     }
 
+    /* --- introspection API (observability; must not change behaviour) --- */
+
+    /* a keyword rule reply records a RULE trace */
+    CHECK(elz_session_respond(se, "i am sad", &r) == ELZ_OK);
+    const elz_trace *t = elz_session_trace(se);
+    CHECK(t != NULL);
+    CHECK(t->path == ELZ_PATH_RULE);
+    CHECK(t->keyword != NULL);
+    CHECK(t->decomp >= 0);
+    CHECK(t->reasm >= 0);
+    CHECK(t->nkeys >= 1);
+    CHECK(strstr(elz_session_last_tokens(se), "SAD") != NULL);
+    {
+        const char *w[8];
+        int rk[8];
+        int nk = elz_session_keystack(se, w, rk, 8);
+        CHECK(nk >= 1);
+        CHECK(w[0] != NULL);
+        /* truncation: a max of 0 copies nothing but still reports the total */
+        CHECK(elz_session_keystack(se, w, rk, 0) == nk);
+    }
+
+    /* no-keyword input with no pending memory records a NONE trace */
+    elz_session_reset(se);
+    CHECK(elz_session_turns(se) == 0); /* reset clears the counter */
+    CHECK(elz_session_respond(se, "zxqw", &r) == ELZ_OK);
+    CHECK(elz_session_trace(se)->path == ELZ_PATH_NONE);
+    CHECK(elz_session_turns(se) == 1);
+
+    /* a memory recall records a MEMORY trace */
+    CHECK(elz_session_respond(se, "my problem", &r) == ELZ_OK); /* pushes a memory */
+    CHECK(elz_session_memory_count(se) >= 1);
+    CHECK(elz_session_respond(se, "zxqw", &r) == ELZ_OK);       /* recalls it      */
+    CHECK(elz_session_trace(se)->path == ELZ_PATH_MEMORY);
+
+    /* script keyword introspection */
+    const elz_script *si = elz_session_script(se);
+    CHECK(si == s);
+    int kc = elz_script_keyword_count(s);
+    CHECK(kc > 0);
+    elz_keyword_info ki;
+    CHECK(elz_script_keyword_info(s, 0, &ki) == 0);
+    CHECK(ki.word != NULL);
+    CHECK(elz_script_keyword_info(s, kc, &ki) == -1);   /* out of range */
+    CHECK(elz_script_keyword_info(s, -1, &ki) == -1);
+
     /* NULL-argument guards are safe */
     elz_session *nope = NULL;
     CHECK(elz_session_create(NULL, &nope) == ELZ_ERR_INVALID);
@@ -167,6 +213,16 @@ int main(void)
     elz_session_reset(NULL);
     elz_session_destroy(NULL);
     CHECK_EQ_STR(elz_session_greeting(NULL), "");
+    /* introspection on NULL is safe */
+    CHECK(elz_session_trace(NULL) == NULL);
+    CHECK(elz_session_turns(NULL) == 0);
+    CHECK(elz_session_memory_count(NULL) == 0);
+    CHECK_EQ_STR(elz_session_last_tokens(NULL), "");
+    CHECK(elz_session_keystack(NULL, NULL, NULL, 8) == 0);
+    CHECK(elz_session_script(NULL) == NULL);
+    CHECK(elz_script_keyword_count(NULL) == 0);
+    CHECK(elz_script_keyword_info(NULL, 0, &ki) == -1);
+    CHECK(elz_script_keyword_info(s, 0, NULL) == -1);
 
     elz_session_destroy(se);
     elz_script_free(s);

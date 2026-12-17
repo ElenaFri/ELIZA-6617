@@ -53,7 +53,68 @@ const char *elz_session_greeting(const elz_session *session);
 elz_status elz_session_respond(elz_session *session, const char *input,
                                const char **reply);
 
-/* Clear conversation state (round-robin cursors, memory queue). */
+/* Clear conversation state (round-robin cursors, memory queue, counters). */
 void elz_session_reset(elz_session *session);
+
+/* ------------------------------------------------------------------------- *
+ * Introspection (Milestone 5 — observability only). None of these change the
+ * replies the engine produces; they expose what the last turn did, the parsed
+ * script, and running counters, backing the /trace /debug /rules /stats
+ * commands. All are NULL-safe and freestanding (no stdio), so the WebAssembly
+ * build can use them too.
+ * ------------------------------------------------------------------------- */
+
+/* How the most recent reply was produced. */
+typedef enum {
+    ELZ_PATH_NONE = 0, /* NONE fallback (or empty reply)      */
+    ELZ_PATH_MEMORY,   /* a stored memory was recalled        */
+    ELZ_PATH_RULE      /* a keyword rule produced the reply   */
+} elz_reply_path;
+
+/* A snapshot of the last turn's decision. `keyword` points into the script
+ * (valid for the script's lifetime); the struct is valid until the next call on
+ * the session. */
+typedef struct {
+    elz_reply_path path;
+    const char *keyword; /* firing keyword (ELZ_PATH_RULE), else NULL */
+    int rank;            /* its rank (ELZ_PATH_RULE), else 0          */
+    int decomp;          /* 0-based decomposition index, or -1        */
+    int reasm;           /* 0-based reassembly index, or -1           */
+    int nwords;          /* tokens scanned from the input             */
+    int nkeys;           /* keywords found on the keystack            */
+} elz_trace;
+
+/* The last turn's decision trace. NULL-safe (returns NULL). */
+const elz_trace *elz_session_trace(const elz_session *session);
+
+/* Number of inputs answered so far (cleared by elz_session_reset). */
+unsigned long elz_session_turns(const elz_session *session);
+
+/* Memory queue depth (stored recalls waiting to surface). */
+int elz_session_memory_count(const elz_session *session);
+
+/* The last input's normalized tokens, space-joined. Session-owned, valid until
+ * the next call; never NULL (may be ""). */
+const char *elz_session_last_tokens(const elz_session *session);
+
+/* The last input's ranked keystack: fills up to `max` entries of `words` and/or
+ * `ranks` (either may be NULL) and returns the total number of keywords. */
+int elz_session_keystack(const elz_session *session, const char **words, int *ranks,
+                         int max);
+
+/* The script backing a session (for introspection). NULL-safe. */
+const elz_script *elz_session_script(const elz_session *session);
+
+/* Script keyword introspection (keywords are reported in script order). */
+typedef struct {
+    const char *word;
+    const char *subst; /* substitution target, or NULL  */
+    int rank;
+    int nrules;        /* number of decomposition rules  */
+} elz_keyword_info;
+
+int elz_script_keyword_count(const elz_script *script);
+/* Fills *out for keyword `index`. Returns 0 on success, -1 if out of range. */
+int elz_script_keyword_info(const elz_script *script, int index, elz_keyword_info *out);
 
 #endif /* ELIZA_H */

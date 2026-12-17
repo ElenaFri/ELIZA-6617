@@ -23,7 +23,7 @@
 #endif
 
 #define ELZ_WASM_INPUT_CAP ((size_t)1024)
-#define ELZ_WASM_OUT_CAP ((size_t)4096)
+#define ELZ_WASM_OUT_CAP ((size_t)8192) /* large enough for a full /rules dump */
 #define ELZ_WASM_NSCRIPTS 2
 
 /* The enriched script, embedded by the build (scripts_extended_embedded.c). */
@@ -41,6 +41,8 @@ static elz_script *g_script[ELZ_WASM_NSCRIPTS];
 static elz_session *g_session[ELZ_WASM_NSCRIPTS];
 static int g_current;
 static int g_inited;
+static int g_trace; /* /trace: append the firing rule after each reply   */
+static int g_debug; /* /debug: append tokens + keystack after each reply */
 
 static void script_text(int id, const char **text, size_t *len)
 {
@@ -105,6 +107,138 @@ static int cmd_is(const char *line, const char *name)
         }
     }
     return *a == '\0' || *a == ' ' || *a == '\t';
+}
+
+/* --- introspection output (/rules /stats /trace /debug), stdio-free --- */
+
+static size_t out_int(size_t pos, long v)
+{
+    char tmp[24];
+    int n = 0;
+    if (v < 0) {
+        if (pos < ELZ_WASM_OUT_CAP - 1) {
+            g_out[pos++] = '-';
+        }
+        v = -v;
+    }
+    do {
+        tmp[n++] = (char)('0' + (v % 10));
+        v /= 10;
+    } while (v != 0 && n < (int)sizeof(tmp));
+    while (n > 0 && pos < ELZ_WASM_OUT_CAP - 1) {
+        g_out[pos++] = tmp[--n];
+    }
+    return pos;
+}
+
+static size_t out_sys(size_t pos) /* a "sys\t" line prefix */
+{
+    pos = out_append(pos, "sys");
+    if (pos < ELZ_WASM_OUT_CAP - 1) {
+        g_out[pos++] = '\t';
+    }
+    return pos;
+}
+
+static size_t out_nl(size_t pos)
+{
+    if (pos < ELZ_WASM_OUT_CAP - 1) {
+        g_out[pos++] = '\n';
+    }
+    return pos;
+}
+
+static size_t out_trace(size_t pos, const elz_session *s)
+{
+    const elz_trace *t = elz_session_trace(s);
+    if (t == NULL) {
+        return pos;
+    }
+    pos = out_sys(pos);
+    if (t->path == ELZ_PATH_RULE) {
+        pos = out_append(pos, "trace: keyword ");
+        pos = out_append(pos, t->keyword);
+        pos = out_append(pos, " (rank ");
+        pos = out_int(pos, t->rank);
+        pos = out_append(pos, "), decomp #");
+        pos = out_int(pos, t->decomp);
+        pos = out_append(pos, ", reasm #");
+        pos = out_int(pos, t->reasm);
+    } else if (t->path == ELZ_PATH_MEMORY) {
+        pos = out_append(pos, "trace: memory recall (no keyword)");
+    } else {
+        pos = out_append(pos, "trace: NONE fallback");
+    }
+    return out_nl(pos);
+}
+
+static size_t out_debug(size_t pos, const elz_session *s)
+{
+    pos = out_sys(pos);
+    pos = out_append(pos, "tokens: ");
+    pos = out_append(pos, elz_session_last_tokens(s));
+    pos = out_nl(pos);
+
+    pos = out_sys(pos);
+    pos = out_append(pos, "keystack:");
+    const char *w[16];
+    int r[16];
+    int total = elz_session_keystack(s, w, r, 16);
+    int shown = total < 16 ? total : 16;
+    if (shown == 0) {
+        pos = out_append(pos, " (none)");
+    }
+    for (int i = 0; i < shown; ++i) {
+        pos = out_append(pos, " ");
+        pos = out_append(pos, w[i]);
+        pos = out_append(pos, "(");
+        pos = out_int(pos, r[i]);
+        pos = out_append(pos, ")");
+    }
+    return out_nl(pos);
+}
+
+static size_t out_stats(size_t pos, const elz_session *s)
+{
+    pos = out_sys(pos);
+    pos = out_append(pos, "turns: ");
+    pos = out_int(pos, (long)elz_session_turns(s));
+    pos = out_append(pos, "   memory queued: ");
+    pos = out_int(pos, elz_session_memory_count(s));
+    pos = out_append(pos, "   script keywords: ");
+    pos = out_int(pos, elz_script_keyword_count(g_script[g_current]));
+    return out_nl(pos);
+}
+
+static size_t out_rules(size_t pos)
+{
+    const elz_script *sc = g_script[g_current];
+    int count = elz_script_keyword_count(sc);
+    pos = out_sys(pos);
+    pos = out_append(pos, g_names[g_current]);
+    pos = out_append(pos, "  (");
+    pos = out_int(pos, count);
+    pos = out_append(pos, " keywords)");
+    pos = out_nl(pos);
+    for (int i = 0; i < count; ++i) {
+        elz_keyword_info k;
+        if (elz_script_keyword_info(sc, i, &k) != 0) {
+            continue;
+        }
+        pos = out_sys(pos);
+        pos = out_append(pos, k.word);
+        pos = out_append(pos, "  rank ");
+        pos = out_int(pos, k.rank);
+        pos = out_append(pos, "  ");
+        pos = out_int(pos, k.nrules);
+        pos = out_append(pos, " rule(s)");
+        if (k.subst != NULL) {
+            pos = out_append(pos, " -> ");
+            pos = out_append(pos, k.subst);
+        }
+        pos = out_nl(pos);
+    }
+    return pos;
 }
 
 /* --- low-level helpers (not exported to the browser; used by tests/startup) --- */
@@ -236,13 +370,24 @@ const char *elz_wasm_submit(int len)
     size_t pos = 0;
     if (t[0] == '/') {
         if (cmd_is(t, "help")) {
-            pos = out_line(pos, "sys", "Commands: /help  /version  /script  /reset  /quit");
+            pos = out_line(pos, "sys",
+                           "Commands: /help /version /script /rules /stats /trace /debug /reset /quit");
             pos = out_line(pos, "sys", "Anything else you type is sent to ELIZA.");
         } else if (cmd_is(t, "version")) {
             pos = out_line(pos, "sys", elz_version_string());
         } else if (cmd_is(t, "script")) {
             pos = out_line(pos, "sys", g_names[g_current]);
             pos = out_line(pos, "eliza", elz_session_greeting(s));
+        } else if (cmd_is(t, "rules")) {
+            pos = out_rules(pos);
+        } else if (cmd_is(t, "stats")) {
+            pos = out_stats(pos, s);
+        } else if (cmd_is(t, "trace")) {
+            g_trace = !g_trace;
+            pos = out_line(pos, "sys", g_trace ? "trace: on" : "trace: off");
+        } else if (cmd_is(t, "debug")) {
+            g_debug = !g_debug;
+            pos = out_line(pos, "sys", g_debug ? "debug: on" : "debug: off");
         } else if (cmd_is(t, "reset")) {
             elz_session_reset(s);
             pos = out_append(pos, "clear\n");
@@ -258,6 +403,12 @@ const char *elz_wasm_submit(int len)
         const char *reply = NULL;
         if (elz_session_respond(s, t, &reply) == ELZ_OK && reply != NULL) {
             pos = out_line(pos, "eliza", reply);
+            if (g_trace) {
+                pos = out_trace(pos, s);
+            }
+            if (g_debug) {
+                pos = out_debug(pos, s);
+            }
         }
     }
     g_out[pos] = '\0';
@@ -276,5 +427,7 @@ void elz_wasm_internal_teardown(void)
     }
     g_inited = 0;
     g_current = 0;
+    g_trace = 0;
+    g_debug = 0;
 }
 #endif

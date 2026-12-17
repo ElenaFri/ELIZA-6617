@@ -13,11 +13,23 @@ typedef enum {
     ELZ_CLI_QUIT         /* command asked to leave              */
 } elz_cli_cmd;
 
+/* Observability toggles owned by the REPL; /trace and /debug flip them, and the
+ * REPL prints the matching report after each reply while they are on. */
+typedef struct {
+    int trace; /* show the rule-firing path after each reply  */
+    int debug; /* show tokens + ranked keystack after a reply */
+} elz_cli_flags;
+
 /* If `line` (already trimmed) is a slash-command, handle it (writing any output
  * to `out`) and return ELZ_CLI_HANDLED or ELZ_CLI_QUIT. Otherwise return
  * ELZ_CLI_NOT_COMMAND. `script_label` describes the active script (shown by
- * /script). */
+ * /script and /rules); `flags` is toggled by /trace and /debug. */
 elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
-                             const char *script_label, FILE *out);
+                             const char *script_label, elz_cli_flags *flags, FILE *out);
+
+/* Print the last turn's rule-firing trace / low-level debug snapshot. Used by
+ * the REPL after a reply when the corresponding flag is on. */
+void elz_cli_print_trace(const elz_session *session, FILE *out);
+void elz_cli_print_debug(const elz_session *session, FILE *out);
 
 #endif /* ELZ_CLI_COMMANDS_H */
