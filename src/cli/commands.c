@@ -31,7 +31,7 @@ int elz_cli_lang_is_fr(const elz_session *session)
 static void print_help(const elz_session *session, FILE *out)
 {
     if (elz_cli_lang_is_fr(session)) {
-        fputs("Commandes :\n"
+        fputs("Commandes\u00a0:\n"
               "  /help      afficher cette aide\n"
               "  /version   afficher la version\n"
               "  /script    afficher le script actif\n"
@@ -40,7 +40,7 @@ static void print_help(const elz_session *session, FILE *out)
               "  /trace     basculer l'affichage de la règle déclenchée\n"
               "  /debug     basculer l'affichage des tokens et de la pile\n"
               "  /reset     recommencer la conversation\n"
-              "  /quit      quitter ELIZA  (aussi : Ctrl-D)\n"
+              "  /quit      quitter ELIZA  (aussi\u00a0: Ctrl-D)\n"
               "Tout autre texte que vous saisissez est envoyé à ELIZA.\n",
               out);
         return;
@@ -185,7 +185,7 @@ elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
     }
 
     if (elz_cli_lang_is_fr(session)) {
-        fprintf(out, "Commande inconnue : %s  (essayez /help)\n", line);
+        fprintf(out, "Commande inconnue\u00a0: %s  (essayez /help)\n", line);
     } else {
         fprintf(out, "Unknown command: %s  (try /help)\n", line);
     }

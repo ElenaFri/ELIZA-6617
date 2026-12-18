@@ -78,7 +78,7 @@ static const char *const g_msg[2][MSG__COUNT] = {
     },
     {
         "Tapez /help pour voir les commandes.",
-        "Commandes : /help /version /script /rules /stats /trace /debug /reset /quit",
+        "Commandes\u00a0: /help /version /script /rules /stats /trace /debug /reset /quit",
         "Tout autre texte que vous saisissez est envoyé à ELIZA.",
         "(conversation réinitialisée)",
         "Rien à quitter dans un navigateur — fermez simplement l'onglet. :)",
