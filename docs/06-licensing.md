@@ -19,6 +19,7 @@ file states otherwise.
 | DOCTOR script transcription (CACM appendix) | Anthony Hay, 2020 (`scripts/…CACM-appendix.txt`) | **CC0-1.0** (repo is CC0) | `scripts/doctor.eliza` is a verbatim copy of this transcription. |
 | Reference C++ implementation (behaviour oracle) | Anthony Hay, `anthay/ELIZA` | **CC0-1.0** | Used only as an executable oracle to generate golden transcripts; **no code is copied** into this project. |
 | French DOCTOR script (if adopted) | `ELIZA-script-DOCTOR-French-Jeu-de-Paume.txt` (Hay repo) | **CC0-1.0** | Candidate basis for `scripts/doctor_fr.eliza` (F-EXT-01). Verify provenance before shipping. |
+| Russian DOCTOR scripts | Original ELIZA 6617 script text (`scripts/doctor-ru.eliza`, `scripts/doctor-extended-ru.eliza`) | **GPL-3.0-or-later** | First-party scripts; they are language-specific extensions, not historical source material. |
 | Reference conversation text | Weizenbaum CACM 1966 paper | Short factual/historical excerpt | Used as the golden transcript `tests/golden/cacm-1966.txt`. |
 
 ## 3. Compatibility analysis

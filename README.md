@@ -49,15 +49,18 @@ make test     # build and run the unit tests
 ## Running
 
 ```sh
-./eliza                                   # built-in 1966 DOCTOR script
-./eliza --script scripts/doctor-extended.eliza   # an enriched vocabulary
+./eliza                                         # built-in 1966 English DOCTOR
+./eliza --script scripts/doctor-fr.eliza         # French DOCTOR
+./eliza --script scripts/doctor-ru.eliza         # Russian DOCTOR
+./eliza --script scripts/doctor-extended.eliza   # enriched English vocabulary
 ```
 
 Inside the session, type `/help` for commands (`/version`, `/script`, `/reset`,
 `/quit`). The engine is script-driven, so you can point `--script` at any
 `.eliza` file to change ELIZA's whole vocabulary without touching the code. The
-historical `scripts/doctor.eliza` is kept verbatim; enrichments live in separate
-scripts.
+historical `scripts/doctor.eliza` is kept verbatim. French and Russian
+counterparts are available for both the historical and extended vocabularies; the
+web demo exposes the same six scripts through its language toggle and version menu.
 
 ## Try it in the browser (WebAssembly)
 

@@ -46,13 +46,16 @@ EMBED_SRC := $(GEN)/scripts_embedded.c
 EMBED_OBJ := $(OBJ)/gen/scripts_embedded.o
 
 # Extra scripts embedded for the web demo's script switcher (wasm/tests only):
-# the enriched English script and the French script.
+# enriched English, French, and Russian scripts.
 EMBED_EXT_SRC    := $(GEN)/scripts_extended_embedded.c
 EMBED_FR_SRC     := $(GEN)/scripts_fr_embedded.c
 EMBED_EXT_FR_SRC := $(GEN)/scripts_extended_fr_embedded.c
+EMBED_RU_SRC     := $(GEN)/scripts_ru_embedded.c
+EMBED_EXT_RU_SRC := $(GEN)/scripts_extended_ru_embedded.c
 
-# All scripts embedded for the web demo (two versions x two languages).
-EMBED_WEB := $(EMBED_EXT_SRC) $(EMBED_FR_SRC) $(EMBED_EXT_FR_SRC)
+# All scripts embedded for the web demo (two versions x three languages).
+EMBED_WEB := $(EMBED_EXT_SRC) $(EMBED_FR_SRC) $(EMBED_EXT_FR_SRC) \
+             $(EMBED_RU_SRC) $(EMBED_EXT_RU_SRC)
 
 CORE_OBJ := $(CORE_SRC:src/%.c=$(OBJ)/%.o) $(EMBED_OBJ)
 EXT_OBJ  := $(EXT_SRC:src/%.c=$(OBJ)/%.o)
@@ -94,6 +97,14 @@ $(EMBED_FR_SRC): scripts/doctor-fr.eliza $(BIN)/bin2c
 $(EMBED_EXT_FR_SRC): scripts/doctor-extended-fr.eliza $(BIN)/bin2c
 	@mkdir -p $(@D)
 	$(BIN)/bin2c elz_wasm_extended_fr_script $< > $@
+
+$(EMBED_RU_SRC): scripts/doctor-ru.eliza $(BIN)/bin2c
+	@mkdir -p $(@D)
+	$(BIN)/bin2c elz_wasm_russian_script $< > $@
+
+$(EMBED_EXT_RU_SRC): scripts/doctor-extended-ru.eliza $(BIN)/bin2c
+	@mkdir -p $(@D)
+	$(BIN)/bin2c elz_wasm_extended_ru_script $< > $@
 
 .PHONY: embed
 embed: $(EMBED_SRC) $(EMBED_WEB)

@@ -76,15 +76,18 @@ int main(int argc, char **argv)
     elz_cli_install_signals();
 
     int fr = elz_cli_lang_is_fr(session);
-    elz_cli_print_banner(stdout,
-                         fr ? "une reconstitution fidèle de l'ELIZA de Weizenbaum (1966)"
-                            : "a faithful restoration of Weizenbaum's 1966 ELIZA");
+    int ru = elz_cli_lang_is_ru(session);
+    elz_cli_print_banner(stdout, ru ? "ДОКТОР" : "DOCTOR",
+                         ru ? "реконструкция программы ELIZA Джозефа Вейценбаума (1966)"
+                         : fr ? "une reconstitution fidèle de l'ELIZA de Weizenbaum (1966)"
+                              : "a faithful restoration of Weizenbaum's 1966 ELIZA");
     printf("%s\n", elz_version_string());
     if (script_path != NULL) {
-        printf("Script: %s\n", script_path);
+        printf(ru ? "Сценарий: %s\n" : "Script: %s\n", script_path);
     }
-    fputs(fr ? "Tapez /help pour les commandes, /quit pour quitter.\n\n"
-             : "Type /help for commands, /quit to leave.\n\n",
+    fputs(ru ? "Введите /help для списка команд, /quit для выхода.\n\n"
+          : fr ? "Tapez /help pour les commandes, /quit pour quitter.\n\n"
+               : "Type /help for commands, /quit to leave.\n\n",
           stdout);
     printf("%s\n", elz_session_greeting(session));
 

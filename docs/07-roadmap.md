@@ -128,11 +128,10 @@ validation mode, and documenting any divergences from the original beyond CACM.
       API (`elz_session_trace/turns/memory_count/last_tokens/keystack/script`,
       `elz_script_keyword_count/info`) — observability only, no behaviour change
       and freestanding-safe, so the web demo offers the same commands.
-- [x] UTF-8 handling (F-EXT-02) — high-bit bytes are word bytes (accented
-      letters stay in a token) and `elz_fold()` upper-cases the Latin-1 accents
-      (the same 0x20 bit as ASCII); the hyphen also joins words (peut-être). The
-      historical ASCII script is folded exactly as before, so the CACM fidelity
-      gate is unaffected.
+- [x] UTF-8 handling (F-EXT-02) — high-bit bytes stay within tokens and
+      `elz_fold()` upper-cases Latin-1 accents and Russian Cyrillic (`а..я`, `ё`);
+      the hyphen also joins French forms (peut-être). The historical ASCII script
+      is folded exactly as before, so the CACM fidelity gate is unaffected.
 - [x] French scripts (F-EXT-01) for **both** versions: `scripts/doctor-fr.eliza`
       (French counterpart of the original DOCTOR) and
       `scripts/doctor-extended-fr.eliza` (counterpart of the extended script,
@@ -141,11 +140,14 @@ validation mode, and documenting any divergences from the original beyond CACM.
       handle émotions, famille, croyances, oui/non/pourquoi, mémoire — proving
       the engine is language-neutral. Known refinements: elision (j'/m'/c'),
       gender/number agreement, verb inversion.
-  - **Language toggle (web):** the demo now exposes *version* (DOCTOR 1966 /
-    Extended) as a menu and *language* (EN/FR) as a visible segmented toggle;
-    the active script is version × language. The WASM reports each script's
-    version name + a 2-letter `lang` code (`elz_wasm_script_lang`), so the page
-    derives both controls generically (no hardcoded pairing).
+- [x] Russian scripts for **both** versions: `scripts/doctor-ru.eliza` and
+      `scripts/doctor-extended-ru.eliza`, with Cyrillic input case folding and
+      localized CLI messages.
+- [x] **Language toggle (web):** the demo exposes *version* as a menu and
+      *language* (EN/FR/RU) as a visible segmented toggle. The active script is
+      version × language; the WASM reports each script's stable version name and
+      2-letter `lang` code (`elz_wasm_script_lang`), and the page derives the
+      available choices from that data.
 - [ ] Conversation history + session save/restore (F-EXT-05).
 - [ ] Explore richer context handling (research spike).
 - **Gate:** `make core-only` still links (separation preserved,

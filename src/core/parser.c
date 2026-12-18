@@ -609,7 +609,8 @@ elz_status elz_script_parse(const char *text, size_t len, elz_script **out, char
             memform = f;
             continue;
         }
-        if (atom_eq(f->head, "GOODBYE") || atom_eq(f->head, "LANG")) {
+        if (atom_eq(f->head, "GOODBYE") || atom_eq(f->head, "ПРОЩАНИЕ") ||
+            atom_eq(f->head, "LANG")) {
             continue; /* farewell / language line, not a keyword */
         }
         nkeys++;
@@ -632,7 +633,7 @@ elz_status elz_script_parse(const char *text, size_t len, elz_script **out, char
         if (is_atom(f) || f->head == NULL || atom_eq(f->head, "MEMORY")) {
             continue;
         }
-        if (atom_eq(f->head, "GOODBYE")) {
+        if (atom_eq(f->head, "GOODBYE") || atom_eq(f->head, "ПРОЩАНИЕ")) {
             s->farewell = join_atoms(&c, f->head->next);
             continue;
         }

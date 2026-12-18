@@ -29,7 +29,7 @@ const char *elz_wasm_respond(int len);
 void elz_wasm_reset(void);
 
 /* Script switching (the browser has no filesystem, so scripts are embedded).
- * Each script has a version display name (shared by its EN/FR pair) and a
+ * Each script has a stable version name (shared by all language variants) and a
  * 2-letter language code, so the page can show the version as a menu and the
  * language as a toggle. */
 int elz_wasm_script_count(void);

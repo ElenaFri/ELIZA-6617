@@ -72,6 +72,35 @@ int main(void)
         char div[] = {(char)0xC3, (char)0xB7, 0}; /* ÷ is not a letter: unchanged */
         elz_fold(div, 2);
         CHECK_EQ_INT((unsigned char)div[1], 0xB7);
+
+        /* Russian Cyrillic: да -> ДА (both letters in the 0xD0 0xB0..0xBF range) */
+        char da[] = {(char)0xD0, (char)0xB4, (char)0xD0, (char)0xB0, 0};
+        elz_fold(da, 4);
+        CHECK_EQ_INT((unsigned char)da[1], 0x94); /* д U+0434 -> Д U+0414 */
+        CHECK_EQ_INT((unsigned char)da[3], 0x90); /* а U+0430 -> А U+0410 */
+
+        /* я (0xD1 0x8F) -> Я (0xD0 0xAF): lead byte drops from 0xD1 to 0xD0 */
+        char ya[] = {(char)0xD1, (char)0x8F, 0};
+        elz_fold(ya, 2);
+        CHECK_EQ_INT((unsigned char)ya[0], 0xD0);
+        CHECK_EQ_INT((unsigned char)ya[1], 0xAF);
+
+        /* ё (0xD1 0x91) -> Ё (0xD0 0x81), its own mapping */
+        char yo[] = {(char)0xD1, (char)0x91, 0};
+        elz_fold(yo, 2);
+        CHECK_EQ_INT((unsigned char)yo[0], 0xD0);
+        CHECK_EQ_INT((unsigned char)yo[1], 0x81);
+
+        /* already upper-case А (0xD0 0x90) is left untouched (0xD0 false branch) */
+        char a_up[] = {(char)0xD0, (char)0x90, 0};
+        elz_fold(a_up, 2);
+        CHECK_EQ_INT((unsigned char)a_up[1], 0x90);
+
+        /* a 0xD1 char outside а..я/ё (џ, 0xD1 0x9F) is left untouched */
+        char dzhe[] = {(char)0xD1, (char)0x9F, 0};
+        elz_fold(dzhe, 2);
+        CHECK_EQ_INT((unsigned char)dzhe[0], 0xD1);
+        CHECK_EQ_INT((unsigned char)dzhe[1], 0x9F);
     }
 
     TEST_REPORT("cstr");

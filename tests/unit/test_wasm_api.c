@@ -82,21 +82,25 @@ int main(void)
     CHECK(elz_wasm_submit(-5) != NULL);
     CHECK(elz_wasm_submit(1 << 20) != NULL);
 
-    /* script switching: two versions x two languages = four embedded scripts */
-    CHECK(elz_wasm_script_count() == 4);
-    for (int i = 0; i < 4; i++) {
+    /* script switching: two versions x three languages = six embedded scripts */
+    CHECK(elz_wasm_script_count() == 6);
+    for (int i = 0; i < 6; i++) {
         CHECK(elz_wasm_script_name(i)[0] != '\0');
     }
     CHECK_EQ_STR(elz_wasm_script_name(99), "");
     CHECK_EQ_STR(elz_wasm_script_name(-1), "");
-    /* language codes drive the page's EN/FR toggle */
+    /* language codes drive the page's language toggle */
     CHECK_EQ_STR(elz_wasm_script_lang(0), "en");
     CHECK_EQ_STR(elz_wasm_script_lang(1), "fr");
     CHECK_EQ_STR(elz_wasm_script_lang(3), "fr");
+    CHECK_EQ_STR(elz_wasm_script_lang(4), "ru");
+    CHECK_EQ_STR(elz_wasm_script_lang(5), "ru");
     CHECK_EQ_STR(elz_wasm_script_lang(99), "");
-    /* each EN/FR pair shares one version name */
+    /* each version shares one name across its three language entries */
     CHECK_EQ_STR(elz_wasm_script_name(0), elz_wasm_script_name(1));
+    CHECK_EQ_STR(elz_wasm_script_name(0), elz_wasm_script_name(4));
     CHECK_EQ_STR(elz_wasm_script_name(2), elz_wasm_script_name(3));
+    CHECK_EQ_STR(elz_wasm_script_name(2), elz_wasm_script_name(5));
 
     /* out-of-range selection is ignored (keeps the current script) */
     CHECK(strstr(elz_wasm_select_script(-1), "clear") != NULL);
@@ -111,6 +115,32 @@ int main(void)
     CHECK(strstr(submit("/help"), "Commandes") != NULL);
     CHECK(strstr(submit("/bogus"), "inconnue") != NULL);
     CHECK(strstr(submit("je suis triste"), "TRISTE") != NULL);
+    CHECK(strstr(elz_wasm_select_script(4), "ДОКТОР (1966)") != NULL); /* DOCTOR, ru */
+    CHECK(strstr(submit("мне грустно"), "ГРУСТНО") != NULL);
+    CHECK(strstr(submit("/script"), "ДОКТОР (1966)") != NULL);
+    CHECK(strstr(submit("/help"), "Команды") != NULL);
+    CHECK(strstr(submit("/bogus"), "Неизвестная") != NULL);
+    CHECK(strstr(elz_wasm_select_script(5), "Расширенный сценарий") != NULL); /* extended, ru */
+    CHECK(strstr(submit("я одинок"), "ОДИНОК") != NULL);
+    CHECK(strstr(submit("я думаю о моей матери"), "СЕМЬЕ") != NULL);
+    CHECK(strstr(submit("я думаю о моей сестре"), "СЕМЬЕ") != NULL);
+    CHECK(strstr(submit("я думаю о моем ребенке"), "СЕМЬЕ") != NULL);
+    CHECK(strstr(submit("о деньгах"), "ДЕНЬГ") != NULL);
+    CHECK(strstr(submit("я часто думаю о любви"), "ЛЮБОВ") != NULL);
+    CHECK(strstr(submit("я плохо спал"), "СПИТЕ") != NULL);
+    CHECK(strstr(submit("я скучаю по школе"), "ШКОЛЕ") != NULL);
+    CHECK(strstr(submit("/rules"), "ключевых слов") != NULL);
+    CHECK(strstr(submit("/rules"), "ЗАПАСНОЙ ОТВЕТ") != NULL);
+    CHECK(strstr(submit("/rules"), " keywords") == NULL);
+    CHECK(strstr(submit("/stats"), "число ходов") != NULL);
+    CHECK(strstr(submit("/stats"), "turns:") == NULL);
+    CHECK(strstr(submit("/trace"), "Трассировка: включена") != NULL);
+    CHECK(strstr(submit("/debug"), "Отладка: включена") != NULL);
+    const char *ru_debug = submit("мне грустно");
+    CHECK(strstr(ru_debug, "трассировка:") != NULL);
+    CHECK(strstr(ru_debug, "стек ключевых слов") != NULL);
+    submit("/trace");
+    submit("/debug");
     elz_wasm_select_script(0);                                 /* DOCTOR, en    */
     CHECK(strstr(submit("i feel lonely"), "LONELY") == NULL);  /* no such kw     */
 

@@ -93,6 +93,7 @@
       placeholder: "type here, or /help for commands…",
       footer: "Runs entirely in your browser via WebAssembly. No server, no tracking.",
       message: "message to ELIZA", versions: "active version", language: "language",
+      scriptNames: { "DOCTOR (1966)": "DOCTOR (1966)", "Extended vocabulary": "Extended vocabulary" },
     },
     fr: {
       tagline: "une reconstitution de l'ELIZA de Weizenbaum (1966)",
@@ -100,6 +101,15 @@
       placeholder: "écrivez ici, ou tapez /help pour les commandes…",
       footer: "Fonctionne entièrement dans votre navigateur via WebAssembly. Aucun serveur, aucun suivi.",
       message: "message à ELIZA", versions: "version active", language: "langue",
+      scriptNames: { "DOCTOR (1966)": "DOCTOR (1966)", "Extended vocabulary": "Vocabulaire enrichi" },
+    },
+    ru: {
+      tagline: "реконструкция программы ELIZA Джозефа Вейценбаума (1966)",
+      version: "версия:", send: "отправить",
+      placeholder: "Напишите сообщение или введите /help, чтобы увидеть список команд…",
+      footer: "Сообщения обрабатываются прямо в браузере и не отправляются на сервер.",
+      message: "сообщение для ЭЛИЗЫ", versions: "активная версия", language: "язык",
+      scriptNames: { "DOCTOR (1966)": "ДОКТОР (1966)", "Extended vocabulary": "Расширенный сценарий" },
     },
   };
 
@@ -112,7 +122,11 @@
     document.getElementById("footer").textContent = u.footer;
     input.placeholder = u.placeholder;
     input.setAttribute("aria-label", u.message);
-    document.getElementById("scriptsel").setAttribute("aria-label", u.versions);
+    const scriptSelect = document.getElementById("scriptsel");
+    scriptSelect.setAttribute("aria-label", u.versions);
+    for (const option of scriptSelect.options) {
+      option.textContent = u.scriptNames[option.value] || option.value;
+    }
     document.getElementById("langtoggle").setAttribute("aria-label", u.language);
   }
 
@@ -187,7 +201,8 @@
       sel.appendChild(o);
     }
 
-    const LANG = { en: "EN", fr: "FR" }, LANG_TITLE = { en: "English", fr: "Français" };
+    const LANG = { en: "EN", fr: "FR", ru: "RU" },
+          LANG_TITLE = { en: "English", fr: "Français", ru: "Русский" };
     const toggle = document.getElementById("langtoggle");
     const langBtns = {};
     for (const lg of langs) {

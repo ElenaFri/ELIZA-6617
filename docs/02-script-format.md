@@ -50,22 +50,25 @@ permitted for `ext` scripts (see §6).
 script       := greeting [ "START" ] { entry } "(" ")"
 greeting     := "(" text ")"                 ; opening message, printed on start
 entry        := keyword-entry | memory-entry | farewell-entry | lang-entry
-farewell-entry := "(" "GOODBYE" text ")"    ; optional closing line (extension)
+farewell-entry := "(" ("GOODBYE" | "ПРОЩАНИЕ") text ")" ; optional closing line
 lang-entry   := "(" "LANG" code ")"         ; optional language code (extension)
 ```
 
 - The **first** list is the greeting/opening line (e.g.
   `(HOW DO YOU DO.  PLEASE TELL ME YOUR PROBLEM)`).
-- An optional `(GOODBYE …)` line (an ELIZA 6617 extension, conventionally placed
+- An optional `(GOODBYE …)` line (or `(ПРОЩАНИЕ …)` in a Russian script; an
+  ELIZA 6617 extension, conventionally placed
   right after the greeting) supplies the closing line printed on `/quit`; when a
-  script omits it the CLI prints its own default (`Goodbye.`). This keeps the
-  language entirely in the script — e.g. the French scripts say
-  `(GOODBYE AU REVOIR. PRENEZ SOIN DE VOUS.)`. The historical DOCTOR script has
-  none, so it is unaffected.
+  script omits it the CLI prints a default farewell matching the declared
+  language. This keeps the language entirely in the script — e.g. the French scripts say
+  `(GOODBYE AU REVOIR. PRENEZ SOIN DE VOUS.)` and the Russian scripts say
+  `(ПРОЩАНИЕ ДО СВИДАНИЯ. БЕРЕГИТЕ СЕБЯ.)`. The historical DOCTOR script has none,
+  so it is unaffected.
 - An optional `(LANG …)` line (also an extension) declares the script's language
-  code (e.g. `(LANG FR)`; upper-cased like every atom). The engine stays
-  language-neutral, but a localised front-end (the terminal banner/`/help`, the
-  web page's chrome) reads it to match its furniture to the script's language.
+  (e.g. `(LANG FR)` or `(LANG RU)`; the code is upper-cased like every atom). The
+  engine stays language-neutral, but a localised front-end (the terminal
+  banner/`/help`, the web page's chrome) reads it to match its furniture to the
+  script's language.
   Absent ⇒ treated as English.
 - An optional bare `START` token may follow (present in the CACM script); it is a
   no-op marker the parser accepts and ignores.
@@ -201,8 +204,8 @@ DOCTOR:
 | `NONE` | Reassemblies used when no keyword is found (contentless fallbacks). **Required.** |
 | `MEMORY` | Declares the memory trigger keyword and transforms. **Required** for recall. |
 | `START` | Optional no-op marker after the greeting. |
-| `GOODBYE` | Optional closing line shown on `/quit` (ELIZA 6617 extension; not in the historical script). Absent ⇒ the CLI prints `Goodbye.`. |
-| `LANG` | Optional language code, e.g. `(LANG FR)` (extension). Lets a front-end localise its chrome to the script's language. Absent ⇒ English. |
+| `GOODBYE` | Optional closing line shown on `/quit` (ELIZA 6617 extension; not in the historical script). If absent, the CLI uses a default farewell in the declared language (English if no language is declared). |
+| `LANG` | Optional language code, e.g. `(LANG FR)` or `(LANG RU)` (extension). Lets a front-end localise its chrome to the script's language. Absent ⇒ English. |
 
 The parser must accept a script lacking `MEMORY` (recall simply disabled) and should
 **warn** if `NONE` is missing, since the engine then has no fallback.
@@ -249,7 +252,8 @@ part    = LITERAL(word) | REF(n)
   (`tools/`), so `./eliza` needs no files and the fidelity test is hermetic
   (F-SCR-04).
 - **External (`ext`):** `--script PATH` / `/script PATH` loads any `.eliza` file at
-  runtime (F-SCR-05). The French `scripts/doctor_fr.eliza` ships this way (F-EXT-01).
+  runtime (F-SCR-05). French and Russian scripts ship as examples of
+  language-specific scripts (F-EXT-01).
 
 ---
 

@@ -5,8 +5,7 @@
 
 #include <stdio.h>
 
-/* Print the ELIZA 6617 banner to `out`, with `tagline` as the subtitle line
- * (localised by the caller). */
-void elz_cli_print_banner(FILE *out, const char *tagline);
+/* Print the ELIZA 6617 banner with a localized script label and subtitle. */
+void elz_cli_print_banner(FILE *out, const char *script_label, const char *tagline);
 
 #endif /* ELZ_CLI_BANNER_H */

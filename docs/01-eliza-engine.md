@@ -73,9 +73,10 @@ Historical behaviour (the `core` working alphabet is ASCII uppercase):
    non-delimiter runs.
 4. **Tokenise.** Produce an ordered list of word tokens, each remembering its index.
 
-Extended behaviour (`ext`, opt-in): UTF-8-aware folding and matching for non-English
-scripts. The `core` path must remain byte-clean and must never be changed to satisfy
-an extended script; see [`03-architecture.md`](03-architecture.md).
+The engine preserves the historical ASCII behaviour while also folding the UTF-8
+Latin-1 accents and Russian Cyrillic used by the bundled French and Russian scripts.
+This byte-oriented support is deliberately limited to known case mappings; it is not
+a general Unicode normalizer or tokenizer.
 
 ---
 

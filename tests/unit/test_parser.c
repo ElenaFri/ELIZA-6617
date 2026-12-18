@@ -91,6 +91,18 @@ int main(void)
                           "aa"),
                  "GOT");
 
+    /* The Russian farewell metadata alias is parsed like historical GOODBYE. */
+    const char *s4 = "(ПРИВЕТ)(ПРОЩАНИЕ ДО СВИДАНИЯ)(LANG RU)"
+                     "(NONE ((0) (Х)))()";
+    elz_script *ru = NULL;
+    CHECK(elz_script_parse(s4, strlen(s4), &ru, NULL, 0) == ELZ_OK);
+    elz_session *ru_session = NULL;
+    CHECK(elz_session_create(ru, &ru_session) == ELZ_OK);
+    CHECK_EQ_STR(elz_session_farewell(ru_session), "ДО СВИДАНИЯ");
+    CHECK_EQ_STR(elz_session_lang(ru_session), "RU");
+    elz_session_destroy(ru_session);
+    elz_script_free(ru);
+
     /* malformed script fails cleanly without crashing */
     elz_script *bad = NULL;
     char err[64] = {0};

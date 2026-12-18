@@ -6,8 +6,9 @@
  * ASCII works as it always has; for UTF-8 input (e.g. a French script) bytes
  * with the high bit set are treated as word characters so multi-byte letters
  * stay inside a token, and elz_fold() additionally upper-cases the Latin-1
- * accented letters. Pure-ASCII input is folded exactly as before, so the
- * historical (ASCII) DOCTOR script remains byte-for-byte faithful. */
+ * accented letters and the Russian Cyrillic letters. Pure-ASCII input is folded
+ * exactly as before, so the historical (ASCII) DOCTOR script remains
+ * byte-for-byte faithful. */
 #ifndef ELZ_CORE_CSTR_H
 #define ELZ_CORE_CSTR_H
 
@@ -39,10 +40,15 @@ static inline char elz_upper(char c)
     return (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
 }
 
-/* Upper-case `n` bytes in place: ASCII a-z, plus the Latin-1 accented letters
- * à..þ, which UTF-8-encode as 0xC3 0xA0..0xBE (uppercase 0xC3 0x80..0x9E — the
- * same 0x20 bit as ASCII; 0xB7 is '÷', not a letter, so it is skipped). This
- * leaves pure-ASCII tokens identical to elz_upper()-per-byte. */
+/* Upper-case `n` bytes in place:
+ *   - ASCII a-z;
+ *   - the Latin-1 accented letters à..þ, UTF-8 0xC3 0xA0..0xBE (uppercase
+ *     0xC3 0x80..0x9E — the same 0x20 bit as ASCII; 0xB7 is '÷', skipped);
+ *   - the œ ligature (0xC5 0x93 -> 0x92);
+ *   - the Russian Cyrillic letters а..я and ё: а..п are 0xD0 0xB0..0xBF -> А..П
+ *     0xD0 0x90..0x9F (same 0x20 bit); р..я are 0xD1 0x80..0x8F -> Р..Я
+ *     0xD0 0xA0..0xAF (the lead byte drops to 0xD0); ё 0xD1 0x91 -> Ё 0xD0 0x81.
+ * Pure-ASCII tokens stay identical to elz_upper()-per-byte. */
 static inline void elz_fold(char *s, size_t n)
 {
     for (size_t i = 0; i < n; ++i) {
@@ -58,6 +64,22 @@ static inline void elz_fold(char *s, size_t n)
         } else if (c == 0xC5u && i + 1 < n) {
             if ((unsigned char)s[i + 1] == 0x93u) {
                 s[i + 1] = (char)0x92u; /* œ U+0153 -> Œ U+0152 (French ligature) */
+            }
+            ++i;
+        } else if (c == 0xD0u && i + 1 < n) {
+            unsigned char d = (unsigned char)s[i + 1];
+            if (d >= 0xB0u) {
+                s[i + 1] = (char)(d & 0xDFu); /* Cyrillic а..п -> А..П */
+            }
+            ++i;
+        } else if (c == 0xD1u && i + 1 < n) {
+            unsigned char d = (unsigned char)s[i + 1];
+            if (d <= 0x8Fu) {
+                s[i] = (char)0xD0u;
+                s[i + 1] = (char)(d + 0x20u); /* Cyrillic р..я -> Р..Я */
+            } else if (d == 0x91u) {
+                s[i] = (char)0xD0u;
+                s[i + 1] = (char)0x81u; /* ё -> Ё */
             }
             ++i;
         }

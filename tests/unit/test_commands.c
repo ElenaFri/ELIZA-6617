@@ -152,6 +152,51 @@ int main(void)
     elz_session_destroy(frse);
     elz_script_free(frs);
 
+    /* Russian language metadata localises terminal command chrome. */
+    const char *ru_text = "(ПРИВЕТ)(LANG RU)(NONE ((0) (X)))()";
+    elz_script *rus = NULL;
+    CHECK(elz_script_parse(ru_text, strlen(ru_text), &rus, NULL, 0) == ELZ_OK);
+    elz_session *ruse = NULL;
+    CHECK(elz_session_create(rus, &ruse) == ELZ_OK);
+    char *rb = NULL;
+    size_t rn = 0;
+    FILE *rf = open_memstream(&rb, &rn);
+    CHECK(rf != NULL);
+    flags.trace = 0;
+    flags.debug = 0;
+    CHECK(elz_cli_dispatch("/help", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/reset", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/script", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/rules", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/stats", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/trace", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/debug", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    const char *ru_reply = NULL;
+    CHECK(elz_session_respond(ruse, "привет", &ru_reply) == ELZ_OK);
+    elz_cli_print_trace(ruse, rf);
+    elz_cli_print_debug(ruse, rf);
+    CHECK(elz_cli_dispatch("/nope", ruse, "demo", &flags, rf) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/quit", ruse, "demo", &flags, rf) == ELZ_CLI_QUIT);
+    fflush(rf);
+    CHECK(strstr(rb, "Команды") != NULL);
+    CHECK(strstr(rb, "заново") != NULL);
+    CHECK(strstr(rb, "Неизвестная команда") != NULL);
+    CHECK(strstr(rb, "Активный сценарий") != NULL);
+    CHECK(strstr(rb, "Число ключевых слов") != NULL);
+    CHECK(strstr(rb, "ЗАПАСНОЙ ОТВЕТ") != NULL);
+    CHECK(strstr(rb, "Число ходов") != NULL);
+    CHECK(strstr(rb, "Трассировка: включена") != NULL);
+    CHECK(strstr(rb, "Отладка: включена") != NULL);
+    CHECK(strstr(rb, "[трассировка]") != NULL);
+    CHECK(strstr(rb, "[отладка] слова") != NULL);
+    CHECK(strstr(rb, "keywords") == NULL);
+    CHECK(strstr(rb, "turns:") == NULL);
+    CHECK(strstr(rb, "До свидания.") != NULL);
+    fclose(rf);
+    free(rb);
+    elz_session_destroy(ruse);
+    elz_script_free(rus);
+
     TEST_REPORT("commands");
     return TEST_RESULT();
 }

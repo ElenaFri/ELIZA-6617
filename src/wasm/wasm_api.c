@@ -23,8 +23,8 @@
 #endif
 
 #define ELZ_WASM_INPUT_CAP ((size_t)1024)
-#define ELZ_WASM_OUT_CAP ((size_t)8192) /* large enough for a full /rules dump */
-#define ELZ_WASM_NSCRIPTS 4
+#define ELZ_WASM_OUT_CAP ((size_t)32768) /* full /rules dump for the larger scripts */
+#define ELZ_WASM_NSCRIPTS 6
 
 /* Extra scripts embedded by the build (scripts_*_embedded.c). */
 extern const unsigned char elz_wasm_extended_script[];
@@ -33,17 +33,22 @@ extern const unsigned char elz_wasm_french_script[];
 extern const size_t elz_wasm_french_script_len;
 extern const unsigned char elz_wasm_extended_fr_script[];
 extern const size_t elz_wasm_extended_fr_script_len;
+extern const unsigned char elz_wasm_russian_script[];
+extern const size_t elz_wasm_russian_script_len;
+extern const unsigned char elz_wasm_extended_ru_script[];
+extern const size_t elz_wasm_extended_ru_script_len;
 
-/* Two versions x two languages. The display name is the version (shared by the
- * EN/FR pair) and g_langs is the 2-letter language, so the page can offer the
- * version as a menu and the language as a toggle. */
+/* Two versions x three languages; names identify the version, while language
+ * codes drive the page's independent language toggle. */
 static const char *const g_names[ELZ_WASM_NSCRIPTS] = {
     "DOCTOR (1966)",
     "DOCTOR (1966)",
     "Extended vocabulary",
     "Extended vocabulary",
+    "DOCTOR (1966)",
+    "Extended vocabulary",
 };
-static const char *const g_langs[ELZ_WASM_NSCRIPTS] = {"en", "fr", "en", "fr"};
+static const char *const g_langs[ELZ_WASM_NSCRIPTS] = {"en", "fr", "en", "fr", "ru", "ru"};
 
 static char g_input[ELZ_WASM_INPUT_CAP];
 static char g_out[ELZ_WASM_OUT_CAP];
@@ -54,10 +59,9 @@ static int g_inited;
 static int g_trace; /* /trace: append the firing rule after each reply   */
 static int g_debug; /* /debug: append tokens + keystack after each reply */
 
-/* User-facing chrome, localised by the active script's language so the page's
- * furniture follows the EN/FR toggle. Column 0 = en, 1 = fr; the slash-command
- * names themselves stay literal. Developer introspection (/rules /stats /trace
- * /debug detail) is intentionally left in English. */
+/* User-facing chrome follows the active script language. Columns are en, fr,
+ * ru; slash-command names stay literal. Introspection details are localized for
+ * Russian while retaining their English labels in the other interfaces. */
 enum {
     MSG_TYPE_HELP,
     MSG_HELP,
@@ -67,7 +71,7 @@ enum {
     MSG_UNKNOWN,
     MSG__COUNT
 };
-static const char *const g_msg[2][MSG__COUNT] = {
+static const char *const g_msg[3][MSG__COUNT] = {
     {
         "Type /help for commands.",
         "Commands: /help /version /script /rules /stats /trace /debug /reset /quit",
@@ -84,13 +88,44 @@ static const char *const g_msg[2][MSG__COUNT] = {
         "Rien à quitter dans un navigateur — fermez simplement l'onglet. :)",
         "Commande inconnue (essayez /help)",
     },
+    {
+        "Введите /help для списка команд.",
+        "Команды: /help /version /script /rules /stats /trace /debug /reset /quit",
+        "Любой другой текст будет отправлен ЭЛИЗЕ.",
+        "(разговор начат заново)",
+        "В браузере выходить некуда — просто закройте вкладку. :)",
+        "Неизвестная команда (попробуйте /help)",
+    },
 };
 
 /* The localised chrome string `id` for the active script's language. */
+static int lang_is_ru(void)
+{
+    return g_langs[g_current][0] == 'r';
+}
+
 static const char *msg(int id)
 {
-    int fr = g_langs[g_current][0] == 'f';
-    return g_msg[fr][id];
+    const char *lang = g_langs[g_current];
+    int column = lang[0] == 'f' ? 1 : lang_is_ru() ? 2 : 0;
+    return g_msg[column][id];
+}
+
+static const char *script_display_name(void)
+{
+    const char *lang = g_langs[g_current];
+    if (lang[0] == 'r') {
+        return g_current == 4 ? "ДОКТОР (1966)" : "Расширенный сценарий";
+    }
+    if (lang[0] == 'f' && (g_current == 2 || g_current == 3)) {
+        return "Vocabulaire enrichi";
+    }
+    return g_names[g_current];
+}
+
+static const char *display_keyword(const char *word)
+{
+    return lang_is_ru() && strcmp(word, "NONE") == 0 ? "ЗАПАСНОЙ ОТВЕТ" : word;
 }
 
 static void script_text(int id, const char **text, size_t *len)
@@ -104,6 +139,12 @@ static void script_text(int id, const char **text, size_t *len)
     } else if (id == 3) { /* extended, fr */
         *text = (const char *)elz_wasm_extended_fr_script;
         *len = elz_wasm_extended_fr_script_len;
+    } else if (id == 4) { /* DOCTOR, ru */
+        *text = (const char *)elz_wasm_russian_script;
+        *len = elz_wasm_russian_script_len;
+    } else if (id == 5) { /* extended, ru */
+        *text = (const char *)elz_wasm_extended_ru_script;
+        *len = elz_wasm_extended_ru_script_len;
     } else { /* DOCTOR, en (core) */
         *text = elz_core_builtin_doctor_text(len);
     }
@@ -209,6 +250,24 @@ static size_t out_trace(size_t pos, const elz_session *s)
     if (t == NULL) {
         return pos;
     }
+    if (lang_is_ru()) {
+        pos = out_sys(pos);
+        if (t->path == ELZ_PATH_RULE) {
+            pos = out_append(pos, "трассировка: ключевое слово ");
+            pos = out_append(pos, t->keyword);
+            pos = out_append(pos, " (приоритет ");
+            pos = out_int(pos, t->rank);
+            pos = out_append(pos, "), схема разбора #");
+            pos = out_int(pos, t->decomp);
+            pos = out_append(pos, ", ответ #");
+            pos = out_int(pos, t->reasm);
+        } else if (t->path == ELZ_PATH_MEMORY) {
+            pos = out_append(pos, "трассировка: извлечено сохранённое высказывание");
+        } else {
+            pos = out_append(pos, "трассировка: запасной ответ, совпадений не найдено");
+        }
+        return out_nl(pos);
+    }
     pos = out_sys(pos);
     if (t->path == ELZ_PATH_RULE) {
         pos = out_append(pos, "trace: keyword ");
@@ -229,6 +288,34 @@ static size_t out_trace(size_t pos, const elz_session *s)
 
 static size_t out_debug(size_t pos, const elz_session *s)
 {
+    if (lang_is_ru()) {
+        pos = out_sys(pos);
+        pos = out_append(pos, "слова: ");
+        pos = out_append(pos, elz_session_last_tokens(s));
+        pos = out_nl(pos);
+
+        pos = out_sys(pos);
+        pos = out_append(pos, "стек ключевых слов:");
+        const char *words[16];
+        int ranks[16];
+        int total = elz_session_keystack(s, words, ranks, 16);
+        int shown = total < 16 ? total : 16;
+        if (shown == 0) {
+            pos = out_append(pos, " (пусто)");
+        }
+        for (int i = 0; i < shown; ++i) {
+            pos = out_append(pos, " ");
+            pos = out_append(pos, words[i]);
+            pos = out_append(pos, "(");
+            pos = out_int(pos, ranks[i]);
+            pos = out_append(pos, ")");
+        }
+        if (total > shown) {
+            pos = out_append(pos, " … ещё ");
+            pos = out_int(pos, total - shown);
+        }
+        return out_nl(pos);
+    }
     pos = out_sys(pos);
     pos = out_append(pos, "tokens: ");
     pos = out_append(pos, elz_session_last_tokens(s));
@@ -255,6 +342,16 @@ static size_t out_debug(size_t pos, const elz_session *s)
 
 static size_t out_stats(size_t pos, const elz_session *s)
 {
+    if (lang_is_ru()) {
+        pos = out_sys(pos);
+        pos = out_append(pos, "число ходов: ");
+        pos = out_int(pos, (long)elz_session_turns(s));
+        pos = out_append(pos, "; элементов в очереди памяти: ");
+        pos = out_int(pos, elz_session_memory_count(s));
+        pos = out_append(pos, "; ключевых слов: ");
+        pos = out_int(pos, elz_script_keyword_count(g_script[g_current]));
+        return out_nl(pos);
+    }
     pos = out_sys(pos);
     pos = out_append(pos, "turns: ");
     pos = out_int(pos, (long)elz_session_turns(s));
@@ -270,10 +367,16 @@ static size_t out_rules(size_t pos)
     const elz_script *sc = g_script[g_current];
     int count = elz_script_keyword_count(sc);
     pos = out_sys(pos);
-    pos = out_append(pos, g_names[g_current]);
-    pos = out_append(pos, "  (");
-    pos = out_int(pos, count);
-    pos = out_append(pos, " keywords)");
+    pos = out_append(pos, script_display_name());
+    if (lang_is_ru()) {
+        pos = out_append(pos, "  (ключевых слов: ");
+        pos = out_int(pos, count);
+        pos = out_append(pos, ")");
+    } else {
+        pos = out_append(pos, "  (");
+        pos = out_int(pos, count);
+        pos = out_append(pos, " keywords)");
+    }
     pos = out_nl(pos);
     for (int i = 0; i < count; ++i) {
         elz_keyword_info k;
@@ -281,15 +384,26 @@ static size_t out_rules(size_t pos)
             continue;
         }
         pos = out_sys(pos);
-        pos = out_append(pos, k.word);
-        pos = out_append(pos, "  rank ");
-        pos = out_int(pos, k.rank);
-        pos = out_append(pos, "  ");
-        pos = out_int(pos, k.nrules);
-        pos = out_append(pos, " rule(s)");
-        if (k.subst != NULL) {
-            pos = out_append(pos, " -> ");
-            pos = out_append(pos, k.subst);
+        pos = out_append(pos, display_keyword(k.word));
+        if (lang_is_ru()) {
+            pos = out_append(pos, "  приоритет ");
+            pos = out_int(pos, k.rank);
+            pos = out_append(pos, ", правил: ");
+            pos = out_int(pos, k.nrules);
+            if (k.subst != NULL) {
+                pos = out_append(pos, ", замена: ");
+                pos = out_append(pos, k.subst);
+            }
+        } else {
+            pos = out_append(pos, "  rank ");
+            pos = out_int(pos, k.rank);
+            pos = out_append(pos, "  ");
+            pos = out_int(pos, k.nrules);
+            pos = out_append(pos, " rule(s)");
+            if (k.subst != NULL) {
+                pos = out_append(pos, " -> ");
+                pos = out_append(pos, k.subst);
+            }
         }
         pos = out_nl(pos);
     }
@@ -366,8 +480,8 @@ const char *elz_wasm_script_name(int id)
     return (id >= 0 && id < ELZ_WASM_NSCRIPTS) ? g_names[id] : "";
 }
 
-/* The script's 2-letter language code ("en"/"fr"), for the page's language
- * toggle; empty string for an out-of-range id. */
+/* The script's 2-letter language code for the page's language toggle; empty
+ * string for an out-of-range id. */
 WASM_API(elz_wasm_script_lang)
 const char *elz_wasm_script_lang(int id)
 {
@@ -386,7 +500,7 @@ const char *elz_wasm_select_script(int id)
     }
     elz_session *s = g_session[g_current];
     size_t pos = out_append(0, "clear\n");
-    pos = out_line(pos, "sys", g_names[g_current]);
+    pos = out_line(pos, "sys", script_display_name());
     pos = out_line(pos, "eliza", s != NULL ? elz_session_greeting(s) : "");
     g_out[pos] = '\0';
     return g_out;
@@ -438,7 +552,7 @@ const char *elz_wasm_submit(int len)
         } else if (cmd_is(t, "version")) {
             pos = out_line(pos, "sys", elz_version_string());
         } else if (cmd_is(t, "script")) {
-            pos = out_line(pos, "sys", g_names[g_current]);
+            pos = out_line(pos, "sys", script_display_name());
             pos = out_line(pos, "eliza", elz_session_greeting(s));
         } else if (cmd_is(t, "rules")) {
             pos = out_rules(pos);
@@ -446,10 +560,14 @@ const char *elz_wasm_submit(int len)
             pos = out_stats(pos, s);
         } else if (cmd_is(t, "trace")) {
             g_trace = !g_trace;
-            pos = out_line(pos, "sys", g_trace ? "trace: on" : "trace: off");
+            pos = out_line(pos, "sys", lang_is_ru()
+                ? (g_trace ? "Трассировка: включена" : "Трассировка: выключена")
+                : (g_trace ? "trace: on" : "trace: off"));
         } else if (cmd_is(t, "debug")) {
             g_debug = !g_debug;
-            pos = out_line(pos, "sys", g_debug ? "debug: on" : "debug: off");
+            pos = out_line(pos, "sys", lang_is_ru()
+                ? (g_debug ? "Отладка: включена" : "Отладка: выключена")
+                : (g_debug ? "debug: on" : "debug: off"));
         } else if (cmd_is(t, "reset")) {
             elz_session_reset(s);
             pos = out_append(pos, "clear\n");

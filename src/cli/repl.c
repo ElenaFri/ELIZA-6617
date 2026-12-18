@@ -45,7 +45,10 @@ int elz_cli_run(elz_session *session, const char *script_label, FILE *in, FILE *
             if (elz_cli_sigint) {
                 elz_cli_sigint = 0;
                 clearerr(in);
-                fputs("\n(use /quit to leave)\n", out);
+                fputs(elz_cli_lang_is_ru(session) ? "\n(/quit для выхода)\n"
+                      : elz_cli_lang_is_fr(session) ? "\n(/quit pour quitter)\n"
+                                                    : "\n(use /quit to leave)\n",
+                      out);
                 continue;
             }
             fputs("\n", out); /* EOF (Ctrl-D) or read error */
