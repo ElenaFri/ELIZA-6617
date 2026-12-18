@@ -6,8 +6,9 @@
 ; (doctor-fr.eliza) enriched with larger emotion sets, a bigger FAMILLE class,
 ; and extra keywords (TRAVAIL, AMI, AMOUR, HAINE, ARGENT, SOMMEIL, ÉCOLE,
 ; SOLITUDE). NON-historical, public domain (CC0). Relies on the engine's UTF-8
-; tokenisation. Known refinements: elision (j'/m'/c'), gender/number agreement,
-; verb inversion.
+; tokenisation. ELIZA speaks of herself in the feminine (e.g. "je suis désolée");
+; adjectives aimed at the patient stay masculine (unknown gender). Known
+; refinements: elision (j'/m'/c'), patient-echoed agreement, verb inversion.
 ;
 
 (BONJOUR. DITES-MOI CE QUI VOUS PRÉOCCUPE)
@@ -53,9 +54,9 @@ START
         (ET SI CELA N'ARRIVAIT JAMAIS)
         (QU'EST-CE QUE CELA CHANGERAIT POUR VOUS))
     ((0 VOUS ÊTES 0 (* TRISTE MALHEUREUX DÉPRIMÉ INQUIET ANXIEUX FATIGUÉ MALADE STRESSÉ ÉPUISÉ PERDU CONFUS COUPABLE NERVEUX FURIEUX DÉSESPÉRÉ) 0)
-        (JE SUIS DÉSOLÉ D'APPRENDRE QUE VOUS ÊTES 5)
+        (JE SUIS DÉSOLÉE D'APPRENDRE QUE VOUS ÊTES 5)
         (PENSEZ-VOUS QUE VENIR ICI VOUS AIDERA À NE PLUS ÊTRE 5)
-        (JE SUIS SÛR QUE CE N'EST PAS AGRÉABLE D'ÊTRE 5)
+        (JE SUIS SÛRE QUE CE N'EST PAS AGRÉABLE D'ÊTRE 5)
         (POUVEZ-VOUS EXPLIQUER CE QUI VOUS REND 5))
     ((0 VOUS ÊTES 0 (* HEUREUX CONTENT RAVI SOULAGÉ FIER CALME SEREIN JOYEUX ENTHOUSIASTE RECONNAISSANT) 0)
         (COMMENT VOUS AI-JE AIDÉ À ÊTRE 5)
@@ -280,7 +281,7 @@ START
 
 (NONE
     ((0)
-        (JE NE SUIS PAS SÛR DE BIEN VOUS COMPRENDRE)
+        (JE NE SUIS PAS SÛRE DE BIEN VOUS COMPRENDRE)
         (CONTINUEZ, JE VOUS EN PRIE)
         (QU'EST-CE QUE CELA ÉVOQUE POUR VOUS)
         (POUVEZ-VOUS EN DIRE DAVANTAGE)))

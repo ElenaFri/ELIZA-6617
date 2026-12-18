@@ -11,9 +11,11 @@
 ; or pick "DOCTOR (1966)" + the FR toggle in the web demo.
 ;
 ; Relies on the engine's UTF-8 tokenisation (accented letters are word bytes and
-; fold case like ASCII). This is public domain (CC0). Known limitations to
-; refine: elision (j', m', c'...) is not reflected, and gender/number agreement
-; in the replies is approximate.
+; fold case like ASCII). This is public domain (CC0). ELIZA speaks of herself in
+; the feminine (e.g. "je suis désolée"); adjectives aimed at the patient stay
+; masculine (their gender is unknown). Known limitations to refine: elision (j',
+; m', c'...) is not reflected, and agreement on words echoed back from the
+; patient's input stays approximate.
 ;
 
 (BONJOUR. DITES-MOI CE QUI VOUS PRÉOCCUPE)
@@ -60,7 +62,7 @@ START
         (ET SI CELA N'ARRIVAIT JAMAIS)
         (QU'EST-CE QUE CELA CHANGERAIT POUR VOUS))
     ((0 VOUS ÊTES 0 (* TRISTE MALHEUREUX DÉPRIMÉ INQUIET ANXIEUX SEUL FATIGUÉ MALADE) 0)
-        (JE SUIS DÉSOLÉ D'APPRENDRE QUE VOUS ÊTES 5)
+        (JE SUIS DÉSOLÉE D'APPRENDRE QUE VOUS ÊTES 5)
         (PENSEZ-VOUS QUE VENIR ICI VOUS AIDERA À NE PLUS ÊTRE 5)
         (POUVEZ-VOUS EXPLIQUER CE QUI VOUS REND 5))
     ((0 VOUS ÊTES 0 (* HEUREUX CONTENT RAVI SOULAGÉ FIER CALME) 0)
@@ -199,7 +201,7 @@ START
 
 (NONE
     ((0)
-        (JE NE SUIS PAS SÛR DE BIEN VOUS COMPRENDRE)
+        (JE NE SUIS PAS SÛRE DE BIEN VOUS COMPRENDRE)
         (CONTINUEZ, JE VOUS EN PRIE)
         (QU'EST-CE QUE CELA ÉVOQUE POUR VOUS)
         (POUVEZ-VOUS EN DIRE DAVANTAGE)))

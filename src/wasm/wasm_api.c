@@ -54,6 +54,45 @@ static int g_inited;
 static int g_trace; /* /trace: append the firing rule after each reply   */
 static int g_debug; /* /debug: append tokens + keystack after each reply */
 
+/* User-facing chrome, localised by the active script's language so the page's
+ * furniture follows the EN/FR toggle. Column 0 = en, 1 = fr; the slash-command
+ * names themselves stay literal. Developer introspection (/rules /stats /trace
+ * /debug detail) is intentionally left in English. */
+enum {
+    MSG_TYPE_HELP,
+    MSG_HELP,
+    MSG_HELP2,
+    MSG_RESET,
+    MSG_QUIT,
+    MSG_UNKNOWN,
+    MSG__COUNT
+};
+static const char *const g_msg[2][MSG__COUNT] = {
+    {
+        "Type /help for commands.",
+        "Commands: /help /version /script /rules /stats /trace /debug /reset /quit",
+        "Anything else you type is sent to ELIZA.",
+        "(conversation reset)",
+        "There's nowhere to go in a browser - just close the tab. :)",
+        "Unknown command (try /help)",
+    },
+    {
+        "Tapez /help pour voir les commandes.",
+        "Commandes : /help /version /script /rules /stats /trace /debug /reset /quit",
+        "Tout autre texte que vous saisissez est envoyé à ELIZA.",
+        "(conversation réinitialisée)",
+        "Rien à quitter dans un navigateur — fermez simplement l'onglet. :)",
+        "Commande inconnue (essayez /help)",
+    },
+};
+
+/* The localised chrome string `id` for the active script's language. */
+static const char *msg(int id)
+{
+    int fr = g_langs[g_current][0] == 'f';
+    return g_msg[fr][id];
+}
+
 static void script_text(int id, const char **text, size_t *len)
 {
     if (id == 1) { /* DOCTOR, fr */
@@ -359,7 +398,7 @@ const char *elz_wasm_startup(void)
     elz_session *s = ensure_init();
     size_t pos = 0;
     pos = out_line(pos, "sys", elz_version_string());
-    pos = out_line(pos, "sys", "Type /help for commands.");
+    pos = out_line(pos, "sys", msg(MSG_TYPE_HELP));
     pos = out_line(pos, "eliza", s != NULL ? elz_session_greeting(s) : "");
     g_out[pos] = '\0';
     return g_out;
@@ -394,9 +433,8 @@ const char *elz_wasm_submit(int len)
     size_t pos = 0;
     if (t[0] == '/') {
         if (cmd_is(t, "help")) {
-            pos = out_line(pos, "sys",
-                           "Commands: /help /version /script /rules /stats /trace /debug /reset /quit");
-            pos = out_line(pos, "sys", "Anything else you type is sent to ELIZA.");
+            pos = out_line(pos, "sys", msg(MSG_HELP));
+            pos = out_line(pos, "sys", msg(MSG_HELP2));
         } else if (cmd_is(t, "version")) {
             pos = out_line(pos, "sys", elz_version_string());
         } else if (cmd_is(t, "script")) {
@@ -415,13 +453,12 @@ const char *elz_wasm_submit(int len)
         } else if (cmd_is(t, "reset")) {
             elz_session_reset(s);
             pos = out_append(pos, "clear\n");
-            pos = out_line(pos, "sys", "(conversation reset)");
+            pos = out_line(pos, "sys", msg(MSG_RESET));
             pos = out_line(pos, "eliza", elz_session_greeting(s));
         } else if (cmd_is(t, "quit") || cmd_is(t, "exit")) {
-            pos = out_line(pos, "sys",
-                           "There's nowhere to go in a browser - just close the tab. :)");
+            pos = out_line(pos, "sys", msg(MSG_QUIT));
         } else {
-            pos = out_line(pos, "err", "Unknown command (try /help)");
+            pos = out_line(pos, "err", msg(MSG_UNKNOWN));
         }
     } else {
         const char *reply = NULL;

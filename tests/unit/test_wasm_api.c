@@ -107,6 +107,9 @@ int main(void)
     CHECK(strstr(elz_wasm_select_script(3), "clear") != NULL); /* extended, fr  */
     CHECK(strstr(submit("je suis tr\xc3\xa8s seul"), "SEUL") != NULL); /* new FR kw */
     CHECK(strstr(elz_wasm_select_script(1), "clear") != NULL); /* DOCTOR, fr    */
+    /* the command chrome follows the active script's language */
+    CHECK(strstr(submit("/help"), "Commandes") != NULL);
+    CHECK(strstr(submit("/bogus"), "inconnue") != NULL);
     CHECK(strstr(submit("je suis triste"), "TRISTE") != NULL);
     elz_wasm_select_script(0);                                 /* DOCTOR, en    */
     CHECK(strstr(submit("i feel lonely"), "LONELY") == NULL);  /* no such kw     */

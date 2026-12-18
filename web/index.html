@@ -61,19 +61,19 @@
 <main>
   <header class="banner">
     <h1>ELIZA 6617</h1>
-    <p>a restoration of Weizenbaum's 1966 ELIZA</p>
+    <p id="tagline">a restoration of Weizenbaum's 1966 ELIZA</p>
   </header>
   <div class="controls">
     <span class="langtoggle" id="langtoggle" role="group" aria-label="language"></span>
-    <label for="scriptsel">version:</label>
+    <label id="verlabel" for="scriptsel">version:</label>
     <select id="scriptsel" disabled aria-label="active version"></select>
   </div>
   <div id="log" aria-live="polite"></div>
   <form id="f" autocomplete="off">
     <input id="i" name="i" placeholder="loading WebAssembly…" disabled aria-label="message to ELIZA">
-    <button type="submit">send</button>
+    <button id="sendbtn" type="submit">send</button>
   </form>
-  <footer>
+  <footer id="footer">
     Runs entirely in your browser via WebAssembly. No server, no tracking.
   </footer>
 </main>
@@ -83,6 +83,38 @@
   const input = document.getElementById("i");
   const dec = new TextDecoder();
   const enc = new TextEncoder();
+
+  // UI chrome, localised to match the active script's language (the C side
+  // localises the in-log command output; this handles the page furniture).
+  const UI = {
+    en: {
+      tagline: "a restoration of Weizenbaum's 1966 ELIZA",
+      version: "version:", send: "send",
+      placeholder: "type here, or /help for commands…",
+      footer: "Runs entirely in your browser via WebAssembly. No server, no tracking.",
+      message: "message to ELIZA", versions: "active version", language: "language",
+    },
+    fr: {
+      tagline: "une restauration de l'ELIZA de Weizenbaum (1966)",
+      version: "version\u00a0:", send: "envoyer",
+      placeholder: "écrivez ici, ou /help pour les commandes…",
+      footer: "Fonctionne entièrement dans votre navigateur via WebAssembly. Aucun serveur, aucun suivi.",
+      message: "message à ELIZA", versions: "version active", language: "langue",
+    },
+  };
+
+  function applyUiLang(lang) {
+    const u = UI[lang] || UI.en;
+    document.documentElement.lang = lang;
+    document.getElementById("tagline").textContent = u.tagline;
+    document.getElementById("verlabel").textContent = u.version;
+    document.getElementById("sendbtn").textContent = u.send;
+    document.getElementById("footer").textContent = u.footer;
+    input.placeholder = u.placeholder;
+    input.setAttribute("aria-label", u.message);
+    document.getElementById("scriptsel").setAttribute("aria-label", u.versions);
+    document.getElementById("langtoggle").setAttribute("aria-label", u.language);
+  }
 
   function println(text, cls) {
     const d = document.createElement("div");
@@ -176,6 +208,7 @@
         langBtns[lg].setAttribute("aria-pressed", String(on));
       }
       sel.value = curVersion;
+      applyUiLang(curLang);
       const s = scripts.find(x => x.name === curVersion && x.lang === curLang)
              || scripts.find(x => x.name === curVersion);
       render(cstr(ex.elz_wasm_select_script(s.id)));
@@ -192,7 +225,7 @@
     }
     render(cstr(ex.elz_wasm_startup()));
     input.disabled = false;
-    input.placeholder = "type here, or /help for commands…";
+    applyUiLang(curLang);
     input.focus();
   }
 
