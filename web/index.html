@@ -39,12 +39,22 @@
   button:hover { background:var(--fg); }
   footer { color:var(--dim); font-size:12px; margin-top:.5rem; }
   footer a { color:var(--fg); }
-  .controls { color:var(--dim); font-size:.85rem; margin-bottom:.4rem; }
+  .controls { color:var(--dim); font-size:.85rem; margin-bottom:.4rem;
+              display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
   .controls select {
     background:#060906; color:var(--accent); border:1px solid var(--dim);
     font:inherit; font-size:.85rem; padding:.15rem .3rem; border-radius:4px;
   }
   .controls select:focus { outline:none; border-color:var(--fg); }
+  .langtoggle { display:inline-flex; border:1px solid var(--dim); border-radius:4px; overflow:hidden; }
+  .langtoggle button {
+    background:#060906; color:var(--dim); border:0; border-left:1px solid var(--dim);
+    font:inherit; font-size:.85rem; padding:.15rem .7rem; cursor:pointer; letter-spacing:.05em;
+  }
+  .langtoggle button:first-child { border-left:0; }
+  .langtoggle button:hover:not(.active) { color:var(--fg); }
+  .langtoggle button.active { background:var(--fg); color:#040; font-weight:700; }
+  .langtoggle button:focus-visible { outline:none; color:var(--accent); }
 </style>
 </head>
 <body>
@@ -54,8 +64,9 @@
     <p>a restoration of Weizenbaum's 1966 ELIZA</p>
   </header>
   <div class="controls">
-    <label for="scriptsel">script:</label>
-    <select id="scriptsel" disabled aria-label="active script"></select>
+    <span class="langtoggle" id="langtoggle" role="group" aria-label="language"></span>
+    <label for="scriptsel">version:</label>
+    <select id="scriptsel" disabled aria-label="active version"></select>
   </div>
   <div id="log" aria-live="polite"></div>
   <form id="f" autocomplete="off">
@@ -125,18 +136,60 @@
     mem = ex.memory;
     if (ex._initialize) ex._initialize();
 
-    // Populate the script switcher from the module.
-    const sel = document.getElementById("scriptsel");
+    // Read the script list: each has a version name (shared by its EN/FR pair)
+    // and a language code, so "version" becomes a menu and "language" a toggle.
+    const scripts = [];
     const count = ex.elz_wasm_script_count();
     for (let id = 0; id < count; id++) {
+      scripts.push({ id, name: cstr(ex.elz_wasm_script_name(id)),
+                         lang: cstr(ex.elz_wasm_script_lang(id)) });
+    }
+    const versions = [...new Set(scripts.map(s => s.name))];
+    const langs = [...new Set(scripts.map(s => s.lang))];
+    let curVersion = versions[0], curLang = langs[0];
+
+    const sel = document.getElementById("scriptsel");
+    for (const v of versions) {
       const o = document.createElement("option");
-      o.value = String(id);
-      o.textContent = cstr(ex.elz_wasm_script_name(id));
+      o.value = v; o.textContent = v;
       sel.appendChild(o);
     }
-    sel.addEventListener("change", () => render(cstr(ex.elz_wasm_select_script(sel.value | 0))));
+
+    const LANG = { en: "EN", fr: "FR" }, LANG_TITLE = { en: "English", fr: "Français" };
+    const toggle = document.getElementById("langtoggle");
+    const langBtns = {};
+    for (const lg of langs) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = LANG[lg] || lg.toUpperCase();
+      b.title = LANG_TITLE[lg] || lg;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => { curLang = lg; applySelection(); });
+      toggle.appendChild(b);
+      langBtns[lg] = b;
+    }
+
+    function applySelection() {
+      for (const lg in langBtns) {
+        const on = lg === curLang;
+        langBtns[lg].classList.toggle("active", on);
+        langBtns[lg].setAttribute("aria-pressed", String(on));
+      }
+      sel.value = curVersion;
+      const s = scripts.find(x => x.name === curVersion && x.lang === curLang)
+             || scripts.find(x => x.name === curVersion);
+      render(cstr(ex.elz_wasm_select_script(s.id)));
+    }
+
+    sel.addEventListener("change", () => { curVersion = sel.value; applySelection(); });
     sel.disabled = false;
 
+    // Reflect the module's default selection (script 0) without re-selecting it.
+    sel.value = curVersion;
+    if (langBtns[curLang]) {
+      langBtns[curLang].classList.add("active");
+      langBtns[curLang].setAttribute("aria-pressed", "true");
+    }
     render(cstr(ex.elz_wasm_startup()));
     input.disabled = false;
     input.placeholder = "type here, or /help for commands…";

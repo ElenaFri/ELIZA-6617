@@ -34,7 +34,8 @@ int main(void)
     CHECK(elz_is_word_char('z'));
     CHECK(elz_is_word_char('5'));
     CHECK(elz_is_word_char('\''));
-    CHECK(!elz_is_word_char('-'));
+    CHECK(elz_is_word_char('-'));  /* joins French forms (peut-être) */
+    CHECK(elz_is_word_char((char)0xC3)); /* UTF-8 lead byte is a word byte */
     CHECK(!elz_is_word_char(' '));
     CHECK(!elz_is_word_char('@')); /* just below 'A'  */
     CHECK(!elz_is_word_char('[')); /* just above 'Z'  */
@@ -51,6 +52,27 @@ int main(void)
     CHECK_EQ_INT(elz_upper('-'), '-');
     CHECK_EQ_INT(elz_upper('`'), '`'); /* just below 'a' */
     CHECK_EQ_INT(elz_upper('{'), '{'); /* just above 'z' */
+
+    /* elz_fold: ASCII upper + UTF-8 Latin-1 accents + the œ ligature, in place */
+    {
+        char ascii[] = "abz9-";
+        elz_fold(ascii, 5);
+        CHECK_EQ_STR(ascii, "ABZ9-");
+
+        char cafe[] = {'c', 'a', 'f', (char)0xC3, (char)0xA9, 0}; /* café */
+        elz_fold(cafe, 5);
+        CHECK_EQ_INT((unsigned char)cafe[0], 'C');
+        CHECK_EQ_INT((unsigned char)cafe[3], 0xC3);
+        CHECK_EQ_INT((unsigned char)cafe[4], 0x89); /* é -> É */
+
+        char oe[] = {(char)0xC5, (char)0x93, 0}; /* œ */
+        elz_fold(oe, 2);
+        CHECK_EQ_INT((unsigned char)oe[1], 0x92); /* œ -> Œ */
+
+        char div[] = {(char)0xC3, (char)0xB7, 0}; /* ÷ is not a letter: unchanged */
+        elz_fold(div, 2);
+        CHECK_EQ_INT((unsigned char)div[1], 0xB7);
+    }
 
     TEST_REPORT("cstr");
     return TEST_RESULT();

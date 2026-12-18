@@ -62,6 +62,7 @@ int main(void)
     CHECK(strstr(buf, "/help") != NULL);       /* help lists commands */
     CHECK(strstr(buf, "HELLO THERE") != NULL); /* /script + /reset show greeting */
     CHECK(strstr(buf, "demo") != NULL);         /* /script shows the active label */
+    CHECK(strstr(buf, "Goodbye.") != NULL);     /* /quit default farewell          */
     CHECK(strstr(buf, "Unknown command") != NULL);
     CHECK(strstr(buf, "keywords") != NULL);     /* /rules header       */
     CHECK(strstr(buf, "KK") != NULL);           /* /rules lists keyword */
@@ -74,8 +75,54 @@ int main(void)
     fclose(f);
     free(buf);
 
+    /* a script with no (GOODBYE ...) line exposes no farewell; NULL-safe too */
+    CHECK(elz_session_farewell(se) == NULL);
+    CHECK(elz_session_farewell(NULL) == NULL);
+
     elz_session_destroy(se);
     elz_script_free(s);
+
+    /* a script that defines (GOODBYE ...) drives the /quit line instead of the
+     * hardcoded default --- this is how the French scripts say "AU REVOIR." */
+    const char *bye_text = "(HI)(GOODBYE SEE YOU SOON)(NONE ((0) (X)))()";
+    elz_script *bs = NULL;
+    CHECK(elz_script_parse(bye_text, strlen(bye_text), &bs, NULL, 0) == ELZ_OK);
+    elz_session *bse = NULL;
+    CHECK(elz_session_create(bs, &bse) == ELZ_OK);
+    CHECK_EQ_STR(elz_session_farewell(bse), "SEE YOU SOON");
+
+    char *bb = NULL;
+    size_t bn = 0;
+    FILE *bf = open_memstream(&bb, &bn);
+    CHECK(bf != NULL);
+    CHECK(elz_cli_dispatch("/quit", bse, "demo", &flags, bf) == ELZ_CLI_QUIT);
+    fflush(bf);
+    CHECK(strstr(bb, "SEE YOU SOON") != NULL);  /* script farewell, not "Goodbye." */
+    CHECK(strstr(bb, "Goodbye.") == NULL);
+    fclose(bf);
+    free(bb);
+    elz_session_destroy(bse);
+    elz_script_free(bs);
+
+    /* an empty (GOODBYE) yields "" and still falls back to the default line */
+    const char *empty_text = "(HI)(GOODBYE)(NONE ((0) (X)))()";
+    elz_script *es = NULL;
+    CHECK(elz_script_parse(empty_text, strlen(empty_text), &es, NULL, 0) == ELZ_OK);
+    elz_session *ese = NULL;
+    CHECK(elz_session_create(es, &ese) == ELZ_OK);
+    CHECK_EQ_STR(elz_session_farewell(ese), "");
+
+    char *eb = NULL;
+    size_t en2 = 0;
+    FILE *ef = open_memstream(&eb, &en2);
+    CHECK(ef != NULL);
+    CHECK(elz_cli_dispatch("/quit", ese, "demo", &flags, ef) == ELZ_CLI_QUIT);
+    fflush(ef);
+    CHECK(strstr(eb, "Goodbye.") != NULL); /* empty farewell -> default */
+    fclose(ef);
+    free(eb);
+    elz_session_destroy(ese);
+    elz_script_free(es);
 
     TEST_REPORT("commands");
     return TEST_RESULT();

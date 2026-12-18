@@ -108,6 +108,37 @@ int main(void)
     elz_session_destroy(se);
     elz_script_free(s);
 
+    /* --- the French script: proves the engine is language-neutral and that
+     * UTF-8 accents tokenise and fold case-insensitively (é/È, hyphens) --- */
+    elz_script *fr = NULL;
+    CHECK(elz_ext_load_script_file("scripts/doctor-fr.eliza", &fr, err, sizeof(err)) ==
+          ELZ_OK);
+    if (fr != NULL) {
+        elz_session *fse = NULL;
+        CHECK(elz_session_create(fr, &fse) == ELZ_OK);
+        /* accented emotion, reflected: je->vous, suis->êtes */
+        CHECK(strstr(reply(fse, "je suis tr\xc3\xa8s triste"), "TRISTE") != NULL);
+        /* case-insensitive accent match: "M\xc3\xa8re" folds to the MÈRE keyword */
+        CHECK(strstr(reply(fse, "ma M\xc3\x88re me manque"), "FAMILLE") != NULL);
+        /* hyphenated word stays one token and matches the PEUT-\xc3\x8aTRE keyword */
+        CHECK(strstr(reply(fse, "peut-\xc3\xaatre"), "S\xc3\x9bR") != NULL);
+        elz_session_destroy(fse);
+        elz_script_free(fr);
+    }
+
+    /* the extended French script adds vocabulary (TRAVAIL, SEUL, ÷ ligature...) */
+    elz_script *efr = NULL;
+    CHECK(elz_ext_load_script_file("scripts/doctor-extended-fr.eliza", &efr, err,
+                                   sizeof(err)) == ELZ_OK);
+    if (efr != NULL) {
+        elz_session *es = NULL;
+        CHECK(elz_session_create(efr, &es) == ELZ_OK);
+        CHECK(strstr(reply(es, "mon travail me stresse"), "TRAVAIL") != NULL);
+        CHECK(strstr(reply(es, "je me sens seul"), "SEUL") != NULL);
+        elz_session_destroy(es);
+        elz_script_free(efr);
+    }
+
     TEST_REPORT("ext");
     return TEST_RESULT();
 }

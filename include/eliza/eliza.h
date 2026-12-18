@@ -48,6 +48,10 @@ void elz_session_destroy(elz_session *session);
 /* The opening line to show on session start / after reset (session-owned). */
 const char *elz_session_greeting(const elz_session *session);
 
+/* The closing line to show when the user quits, or NULL if the script defines
+ * none (the caller should then fall back to its own default). Session-owned. */
+const char *elz_session_farewell(const elz_session *session);
+
 /* Compute the reply to one line of input. *reply points to a session-owned
  * buffer valid until the next call on this session. Deterministic. */
 elz_status elz_session_respond(elz_session *session, const char *input,

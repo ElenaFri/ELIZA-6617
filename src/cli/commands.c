@@ -116,7 +116,8 @@ elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
         return ELZ_CLI_HANDLED;
     }
     if (is_cmd(line, "quit") || is_cmd(line, "exit")) {
-        fputs("Goodbye.\n", out);
+        const char *bye = elz_session_farewell(session);
+        fprintf(out, "%s\n", (bye != NULL && bye[0] != '\0') ? bye : "Goodbye.");
         return ELZ_CLI_QUIT;
     }
     if (is_cmd(line, "version")) {

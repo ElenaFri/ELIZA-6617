@@ -151,11 +151,12 @@ static elz_sx *read_atom(reader *r)
     size_t len = 0;
     while (r->p < r->end && !elz_is_space(*r->p) && !is_structural(*r->p)) {
         if (len < sizeof(buf) - 1) {
-            buf[len++] = elz_upper(*r->p);
+            buf[len++] = *r->p;
         }
         advance(r);
     }
     buf[len] = '\0';
+    elz_fold(buf, len); /* upper-case ASCII + UTF-8 Latin-1 accents */
     char *copy = elz_arena_strdup(r->arena, buf);
     if (copy == NULL) {
         fail(r, "out of memory");

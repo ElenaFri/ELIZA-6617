@@ -28,9 +28,13 @@ const char *elz_wasm_respond(int len);
 /* Restart the conversation (clear round-robin cursors and the memory queue). */
 void elz_wasm_reset(void);
 
-/* Script switching (the browser has no filesystem, so scripts are embedded). */
+/* Script switching (the browser has no filesystem, so scripts are embedded).
+ * Each script has a version display name (shared by its EN/FR pair) and a
+ * 2-letter language code, so the page can show the version as a menu and the
+ * language as a toggle. */
 int elz_wasm_script_count(void);
 const char *elz_wasm_script_name(int id);
+const char *elz_wasm_script_lang(int id);
 /* Switch the active script; returns tagged lines to render (clear + greeting). */
 const char *elz_wasm_select_script(int id);
 

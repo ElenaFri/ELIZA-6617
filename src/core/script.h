@@ -90,6 +90,7 @@ struct elz_dict_node {
 struct elz_script {
     elz_arena *arena;
     const char *greeting;
+    const char *farewell; /* optional (GOODBYE ...) line; NULL if unset */
 
     elz_keyword *keys;
     int nkeys;

@@ -34,7 +34,7 @@ permitted for `ext` scripts (see §6).
 
 - **Atoms:** maximal runs of non-whitespace, non-parenthesis characters. Atoms
   include words (`YOUR`), contractions (`DON'T`), numbers (`10`), and the markers
-  `=`, `*`, `/`, `START`, `NEWKEY`, `PRE`, `MEMORY`, `DLIST`.
+  `=`, `*`, `/`, `START`, `NEWKEY`, `PRE`, `MEMORY`, `DLIST`, `GOODBYE`.
 - **Lists:** `( … )`, nestable.
 - **Comments:** `;` to end of line.
 - **Whitespace:** spaces, tabs, newlines separate atoms and are otherwise
@@ -49,11 +49,18 @@ permitted for `ext` scripts (see §6).
 ```
 script       := greeting [ "START" ] { entry } "(" ")"
 greeting     := "(" text ")"                 ; opening message, printed on start
-entry        := keyword-entry | memory-entry
+entry        := keyword-entry | memory-entry | farewell-entry
+farewell-entry := "(" "GOODBYE" text ")"    ; optional closing line (extension)
 ```
 
 - The **first** list is the greeting/opening line (e.g.
   `(HOW DO YOU DO.  PLEASE TELL ME YOUR PROBLEM)`).
+- An optional `(GOODBYE …)` line (an ELIZA 6617 extension, conventionally placed
+  right after the greeting) supplies the closing line printed on `/quit`; when a
+  script omits it the CLI prints its own default (`Goodbye.`). This keeps the
+  language entirely in the script — e.g. the French scripts say
+  `(GOODBYE AU REVOIR. PRENEZ SOIN DE VOUS.)`. The historical DOCTOR script has
+  none, so it is unaffected.
 - An optional bare `START` token may follow (present in the CACM script); it is a
   no-op marker the parser accepts and ignores.
 - Entries follow, in source order (order matters only where the engine says so —
@@ -188,6 +195,7 @@ DOCTOR:
 | `NONE` | Reassemblies used when no keyword is found (contentless fallbacks). **Required.** |
 | `MEMORY` | Declares the memory trigger keyword and transforms. **Required** for recall. |
 | `START` | Optional no-op marker after the greeting. |
+| `GOODBYE` | Optional closing line shown on `/quit` (ELIZA 6617 extension; not in the historical script). Absent ⇒ the CLI prints `Goodbye.`. |
 
 The parser must accept a script lacking `MEMORY` (recall simply disabled) and should
 **warn** if `NONE` is missing, since the engine then has no fallback.

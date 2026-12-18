@@ -535,12 +535,12 @@ const elz_keyword *elz_script_lookup(const elz_script *s, const char *word)
 
 /* --- top level --- */
 
-static const char *join_atoms(pctx *c, const elz_sx *list)
+static const char *join_atoms(pctx *c, const elz_sx *a)
 {
     char buf[512];
     size_t n = 0;
     bool first = true;
-    for (const elz_sx *a = list->head; a != NULL; a = a->next) {
+    for (; a != NULL; a = a->next) {
         if (!is_atom(a)) {
             continue;
         }
@@ -609,6 +609,9 @@ elz_status elz_script_parse(const char *text, size_t len, elz_script **out, char
             memform = f;
             continue;
         }
+        if (atom_eq(f->head, "GOODBYE")) {
+            continue; /* farewell line, not a keyword */
+        }
         nkeys++;
     }
 
@@ -623,10 +626,14 @@ elz_status elz_script_parse(const char *text, size_t len, elz_script **out, char
     int ki = 0;
     for (const elz_sx *f = root->head; f != NULL && !c.failed; f = f->next, ++index) {
         if (index == 0) {
-            s->greeting = join_atoms(&c, f);
+            s->greeting = join_atoms(&c, f->head);
             continue;
         }
         if (is_atom(f) || f->head == NULL || atom_eq(f->head, "MEMORY")) {
+            continue;
+        }
+        if (atom_eq(f->head, "GOODBYE")) {
+            s->farewell = join_atoms(&c, f->head->next);
             continue;
         }
         parse_keyword(&c, f, &s->keys[ki++]);

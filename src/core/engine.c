@@ -97,6 +97,11 @@ const char *elz_session_greeting(const elz_session *session)
     return session != NULL ? session->s->greeting : "";
 }
 
+const char *elz_session_farewell(const elz_session *session)
+{
+    return session != NULL ? session->s->farewell : NULL;
+}
+
 /* -------------------------------------------------------------------- scan */
 
 static bool is_delim_char(char c)
@@ -137,16 +142,17 @@ static void scan(const elz_script *s, const char *in, char *store, const char **
             continue;
         }
 
-        /* read a word */
+        /* read a word (raw bytes), then upper-case/UTF-8-fold the whole token */
         char tok[64];
         size_t tl = 0;
         while (in[i] != '\0' && elz_is_word_char(in[i])) {
             if (tl < sizeof(tok) - 1) {
-                tok[tl++] = elz_upper(in[i]);
+                tok[tl++] = in[i];
             }
             i++;
         }
         tok[tl] = '\0';
+        elz_fold(tok, tl);
 
         if (strcmp(tok, "BUT") == 0) {
             if (nk > 0) {

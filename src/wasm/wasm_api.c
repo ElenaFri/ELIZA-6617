@@ -24,16 +24,26 @@
 
 #define ELZ_WASM_INPUT_CAP ((size_t)1024)
 #define ELZ_WASM_OUT_CAP ((size_t)8192) /* large enough for a full /rules dump */
-#define ELZ_WASM_NSCRIPTS 2
+#define ELZ_WASM_NSCRIPTS 4
 
-/* The enriched script, embedded by the build (scripts_extended_embedded.c). */
+/* Extra scripts embedded by the build (scripts_*_embedded.c). */
 extern const unsigned char elz_wasm_extended_script[];
 extern const size_t elz_wasm_extended_script_len;
+extern const unsigned char elz_wasm_french_script[];
+extern const size_t elz_wasm_french_script_len;
+extern const unsigned char elz_wasm_extended_fr_script[];
+extern const size_t elz_wasm_extended_fr_script_len;
 
+/* Two versions x two languages. The display name is the version (shared by the
+ * EN/FR pair) and g_langs is the 2-letter language, so the page can offer the
+ * version as a menu and the language as a toggle. */
 static const char *const g_names[ELZ_WASM_NSCRIPTS] = {
     "DOCTOR (1966)",
+    "DOCTOR (1966)",
+    "Extended vocabulary",
     "Extended vocabulary",
 };
+static const char *const g_langs[ELZ_WASM_NSCRIPTS] = {"en", "fr", "en", "fr"};
 
 static char g_input[ELZ_WASM_INPUT_CAP];
 static char g_out[ELZ_WASM_OUT_CAP];
@@ -46,10 +56,16 @@ static int g_debug; /* /debug: append tokens + keystack after each reply */
 
 static void script_text(int id, const char **text, size_t *len)
 {
-    if (id == 1) {
+    if (id == 1) { /* DOCTOR, fr */
+        *text = (const char *)elz_wasm_french_script;
+        *len = elz_wasm_french_script_len;
+    } else if (id == 2) { /* extended, en */
         *text = (const char *)elz_wasm_extended_script;
         *len = elz_wasm_extended_script_len;
-    } else {
+    } else if (id == 3) { /* extended, fr */
+        *text = (const char *)elz_wasm_extended_fr_script;
+        *len = elz_wasm_extended_fr_script_len;
+    } else { /* DOCTOR, en (core) */
         *text = elz_core_builtin_doctor_text(len);
     }
 }
@@ -309,6 +325,14 @@ WASM_API(elz_wasm_script_name)
 const char *elz_wasm_script_name(int id)
 {
     return (id >= 0 && id < ELZ_WASM_NSCRIPTS) ? g_names[id] : "";
+}
+
+/* The script's 2-letter language code ("en"/"fr"), for the page's language
+ * toggle; empty string for an out-of-range id. */
+WASM_API(elz_wasm_script_lang)
+const char *elz_wasm_script_lang(int id)
+{
+    return (id >= 0 && id < ELZ_WASM_NSCRIPTS) ? g_langs[id] : "";
 }
 
 /* Switch the active script, restart its conversation, and return the lines to

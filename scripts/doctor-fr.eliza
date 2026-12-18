@@ -1,0 +1,207 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; ELIZA 6617 — DOCTOR (français) — contrepartie française du DOCTOR original
+;
+; A French DOCTOR: the French-language counterpart of the original 1966 script
+; (scripts/doctor.eliza). It is NOT a translation of the CACM transcript and is
+; NOT covered by the fidelity test; it shows that the engine is language-neutral
+; — the language lives entirely in the script. Its richer sibling is
+; scripts/doctor-extended-fr.eliza. Switch to it like any other script:
+;     ./eliza --script scripts/doctor-fr.eliza
+; or pick "DOCTOR (1966)" + the FR toggle in the web demo.
+;
+; Relies on the engine's UTF-8 tokenisation (accented letters are word bytes and
+; fold case like ASCII). This is public domain (CC0). Known limitations to
+; refine: elision (j', m', c'...) is not reflected, and gender/number agreement
+; in the replies is approximate.
+;
+
+(BONJOUR. DITES-MOI CE QUI VOUS PRÉOCCUPE)
+(GOODBYE AU REVOIR. PRENEZ SOIN DE VOUS.)
+
+START
+
+(DÉSOLÉ 1
+    ((0)
+        (NE VOUS EXCUSEZ PAS)
+        (INUTILE DE VOUS EXCUSER)
+        (QUE RESSENTEZ-VOUS QUAND VOUS VOUS EXCUSEZ)
+        (CE N'EST RIEN - CONTINUEZ)))
+
+(PARDON (=DÉSOLÉ))
+(EXCUSEZ (=DÉSOLÉ))
+
+(MERCI
+    ((0)
+        (JE VOUS EN PRIE)
+        (IL N'Y A PAS DE QUOI)
+        (POURQUOI ME REMERCIEZ-VOUS)))
+
+; --- réflexion : substitutions pronominales ---
+
+(SUIS = ÊTES)
+(ES = ÊTES)
+(ME = VOUS)
+(MOI = VOUS)
+(TU = VOUS)
+(ÊTES = SUIS)
+
+; possessifs : tous repris par MA, avec accord singulier/pluriel (VOTRE/VOS)
+(MON = VOTRE 2 (=MA))
+(MES = VOS 2 (=MA))
+(TON = VOTRE 2 (=MA))
+(TA = VOTRE 2 (=MA))
+(TES = VOS 2 (=MA))
+
+(JE = VOUS
+    ((0 VOUS (* VEUX VOUDRAIS DÉSIRE SOUHAITE) 0)
+        (POURQUOI VOULEZ-VOUS 4)
+        (QU'EST-CE QUI VOUS EN EMPÊCHE)
+        (ET SI CELA N'ARRIVAIT JAMAIS)
+        (QU'EST-CE QUE CELA CHANGERAIT POUR VOUS))
+    ((0 VOUS ÊTES 0 (* TRISTE MALHEUREUX DÉPRIMÉ INQUIET ANXIEUX SEUL FATIGUÉ MALADE) 0)
+        (JE SUIS DÉSOLÉ D'APPRENDRE QUE VOUS ÊTES 5)
+        (PENSEZ-VOUS QUE VENIR ICI VOUS AIDERA À NE PLUS ÊTRE 5)
+        (POUVEZ-VOUS EXPLIQUER CE QUI VOUS REND 5))
+    ((0 VOUS ÊTES 0 (* HEUREUX CONTENT RAVI SOULAGÉ FIER CALME) 0)
+        (COMMENT VOUS AI-JE AIDÉ À ÊTRE 5)
+        (QU'EST-CE QUI VOUS REND 5 EN CE MOMENT))
+    ((0 VOUS (/CROIRE) 0)
+        (POURQUOI CROYEZ-VOUS CELA)
+        (QU'EST-CE QUI VOUS EN REND SI SÛR)
+        (CROIRE CELA VOUS AIDE-T-IL))
+    ((0 VOUS ÊTES 0)
+        (DEPUIS QUAND ÊTES-VOUS 4)
+        (EST-CE PARCE QUE VOUS ÊTES 4 QUE VOUS VENEZ ME VOIR)
+        (TROUVEZ-VOUS NORMAL D'ÊTRE 4))
+    ((0)
+        (POUVEZ-VOUS PRÉCISER)
+        (POURQUOI DITES-VOUS CELA)
+        (JE VOUS ÉCOUTE)
+        (C'EST INTÉRESSANT - CONTINUEZ)))
+
+(VOUS = JE
+    ((0 JE SUIS 0)
+        (QU'EST-CE QUI VOUS FAIT PENSER QUE JE SUIS 4)
+        (AIMERIEZ-VOUS QUE JE SOIS 4)
+        (PARLONS PLUTÔT DE VOUS, PAS DE MOI))
+    ((0)
+        (NOUS PARLIONS DE VOUS, PAS DE MOI)
+        (POURQUOI M'EN PARLEZ-VOUS)
+        (QUE RESSENTEZ-VOUS MAINTENANT)))
+
+(VOTRE = MON
+    ((0 MON 0)
+        (POURQUOI VOUS SOUCIEZ-VOUS DE MON 3)
+        (ET QU'EN EST-IL DE VOTRE PROPRE 3)))
+
+(VOS = MES)
+
+; --- croyances ---
+
+(PENSE DLIST(/CROIRE))
+(PENSEZ DLIST(/CROIRE))
+(CROIS DLIST(/CROIRE))
+(CROYEZ DLIST(/CROIRE))
+(SOUHAITE DLIST(/CROIRE))
+
+; --- famille ---
+
+(MÈRE DLIST(/FAMILLE))
+(MAMAN = MÈRE DLIST(/ FAMILLE))
+(PÈRE DLIST(/FAMILLE))
+(PAPA = PÈRE DLIST(/ FAMILLE))
+(SŒUR DLIST(/FAMILLE))
+(FRÈRE DLIST(/FAMILLE))
+(FILS DLIST(/FAMILLE))
+(FILLE DLIST(/FAMILLE))
+(FEMME DLIST(/FAMILLE))
+(MARI DLIST(/FAMILLE))
+(ENFANTS DLIST(/FAMILLE))
+(PARENTS DLIST(/FAMILLE))
+
+(MA = VOTRE 2
+    ((0 (* VOTRE VOS) 0 (/FAMILLE) 0)
+        (PARLEZ-MOI DAVANTAGE DE VOTRE FAMILLE)
+        (QUE RESSENTEZ-VOUS POUR 2 4)
+        (QU'ÉVOQUE POUR VOUS 2 4)
+        (QUI D'AUTRE COMPTE DANS VOTRE FAMILLE))
+    ((0 (* VOTRE VOS) 0)
+        (PARLEZ-MOI DAVANTAGE DE 2 3)
+        (POURQUOI PARLEZ-VOUS DE 2 3)
+        (EST-CE IMPORTANT POUR VOUS)))
+
+; --- mémoire (sur le possessif masculin, à étendre) ---
+
+(MEMORY MON
+    (0 VOTRE 0 = PARLONS DAVANTAGE DE VOTRE 3)
+    (0 VOTRE 0 = TOUT À L'HEURE VOUS AVEZ PARLÉ DE VOTRE 3)
+    (0 VOTRE 0 = CELA A-T-IL UN RAPPORT AVEC VOTRE 3))
+
+; --- réponses courtes ---
+
+(OUI
+    ((0 VOUS (/CROIRE) 0)
+        (POURQUOI CROYEZ-VOUS CELA)
+        (QU'EST-CE QUI VOUS EN REND SI SÛR))
+    ((0 VOUS 0)
+        (=JE))
+    ((0 JE 0)
+        (=VOUS))
+    ((0 (* PEUT-ÊTRE PROBABLEMENT PARFOIS) 0)
+        (=PEUT-ÊTRE))
+    ((0 (* ABSOLUMENT VRAIMENT CERTAINEMENT TOUT-À-FAIT) 0)
+        (VOUS EN SEMBLEZ TRÈS SÛR)
+        (QU'EST-CE QUI VOUS REND SI CERTAIN))
+    ((0)
+        (VOUS SEMBLEZ POSITIF)
+        (VOUS EN ÊTES SÛR)
+        (JE VOIS)
+        (CONTINUEZ)))
+
+(NON
+    ((0 VOUS NE 0)
+        (POURQUOI PAS)
+        (QU'EST-CE QUI VOUS EN EMPÊCHE))
+    ((0 (* JAMAIS) 0)
+        (VRAIMENT, JAMAIS)
+        (PAS UNE SEULE FOIS))
+    ((0)
+        (POURQUOI CE REFUS)
+        (VOUS ÊTES UN PEU NÉGATIF)
+        (POURQUOI NON)
+        (QU'EST-CE QUI VOUS REND SI SÛR)))
+
+(PEUT-ÊTRE
+    ((0)
+        (VOUS NE SEMBLEZ PAS TRÈS SÛR)
+        (POURQUOI CE TON INCERTAIN)
+        (NE POUVEZ-VOUS PAS ÊTRE PLUS SÛR)))
+
+(PARCE (=POURQUOI))
+(POURQUOI
+    ((0 POURQUOI JE 0)
+        (POURQUOI CELA VOUS IMPORTE-T-IL)
+        (PARLONS PLUTÔT DE VOUS))
+    ((0 POURQUOI VOUS 0)
+        (QU'EN PENSEZ-VOUS VOUS-MÊME)
+        (Y A-T-IL UNE RÉPONSE QUE VOUS CRAIGNEZ)
+        (=QUOI))
+    (=QUOI))
+
+(QUOI
+    ((0)
+        (POURQUOI CETTE QUESTION)
+        (QU'EN PENSEZ-VOUS)
+        (QUE CHERCHEZ-VOUS VRAIMENT À SAVOIR)))
+
+(COMMENT (=QUOI))
+
+(NONE
+    ((0)
+        (JE NE SUIS PAS SÛR DE BIEN VOUS COMPRENDRE)
+        (CONTINUEZ, JE VOUS EN PRIE)
+        (QU'EST-CE QUE CELA ÉVOQUE POUR VOUS)
+        (POUVEZ-VOUS EN DIRE DAVANTAGE)))
+
+()

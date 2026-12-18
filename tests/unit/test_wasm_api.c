@@ -82,20 +82,33 @@ int main(void)
     CHECK(elz_wasm_submit(-5) != NULL);
     CHECK(elz_wasm_submit(1 << 20) != NULL);
 
-    /* script switching: two embedded scripts, selectable */
-    CHECK(elz_wasm_script_count() == 2);
-    CHECK(elz_wasm_script_name(0)[0] != '\0');
-    CHECK(elz_wasm_script_name(1)[0] != '\0');
+    /* script switching: two versions x two languages = four embedded scripts */
+    CHECK(elz_wasm_script_count() == 4);
+    for (int i = 0; i < 4; i++) {
+        CHECK(elz_wasm_script_name(i)[0] != '\0');
+    }
     CHECK_EQ_STR(elz_wasm_script_name(99), "");
     CHECK_EQ_STR(elz_wasm_script_name(-1), "");
+    /* language codes drive the page's EN/FR toggle */
+    CHECK_EQ_STR(elz_wasm_script_lang(0), "en");
+    CHECK_EQ_STR(elz_wasm_script_lang(1), "fr");
+    CHECK_EQ_STR(elz_wasm_script_lang(3), "fr");
+    CHECK_EQ_STR(elz_wasm_script_lang(99), "");
+    /* each EN/FR pair shares one version name */
+    CHECK_EQ_STR(elz_wasm_script_name(0), elz_wasm_script_name(1));
+    CHECK_EQ_STR(elz_wasm_script_name(2), elz_wasm_script_name(3));
 
     /* out-of-range selection is ignored (keeps the current script) */
     CHECK(strstr(elz_wasm_select_script(-1), "clear") != NULL);
     CHECK(strstr(elz_wasm_select_script(99), "clear") != NULL);
 
-    CHECK(strstr(elz_wasm_select_script(1), "clear") != NULL); /* -> extended   */
+    CHECK(strstr(elz_wasm_select_script(2), "clear") != NULL); /* extended, en  */
     CHECK(strstr(submit("i feel lonely"), "LONELY") != NULL);  /* new keyword   */
-    elz_wasm_select_script(0);                                 /* -> DOCTOR 1966 */
+    CHECK(strstr(elz_wasm_select_script(3), "clear") != NULL); /* extended, fr  */
+    CHECK(strstr(submit("je suis tr\xc3\xa8s seul"), "SEUL") != NULL); /* new FR kw */
+    CHECK(strstr(elz_wasm_select_script(1), "clear") != NULL); /* DOCTOR, fr    */
+    CHECK(strstr(submit("je suis triste"), "TRISTE") != NULL);
+    elz_wasm_select_script(0);                                 /* DOCTOR, en    */
     CHECK(strstr(submit("i feel lonely"), "LONELY") == NULL);  /* no such kw     */
 
     /* low-level helpers are also part of the binding */
