@@ -53,8 +53,9 @@ The project name is a tribute: **66** for 1966 (ELIZA's birth) and **17** for 20
 - The canonical DOCTOR script, transcribed verbatim and embedded in the binary.
 - An interactive POSIX terminal application (REPL) with slash-commands and clean
   signal handling.
-- Extended, opt-in features (external scripts, French script, UTF-8, tracing,
-  stats, session save/restore) built in a separate module.
+- Extended, opt-in features (external scripts, localized scripts, UTF-8, tracing,
+  stats) built in a separate module. Conversation transcripts/session state are not
+  persisted in v1.0 for privacy.
 - A test suite whose centrepiece is a golden-transcript fidelity gate.
 - Portability across Linux with both GCC and Clang, validated under
   AddressSanitizer, UndefinedBehaviorSanitizer, and Valgrind.
@@ -62,7 +63,7 @@ The project name is a tribute: **66** for 1966 (ELIZA's birth) and **17** for 20
 ### 2.2 Out of scope (v1.0)
 
 - Machine learning, statistical NLP, or any non-rule-based behaviour.
-- Networking, GUI, or persistence beyond local session files.
+- Networking, GUI, or persistence of conversation history/session state.
 - Bit-exact emulation of the IBM 7094 / CTSS runtime (we reproduce *observable
   behaviour*, not instruction-level timing or the MAD-SLIP memory layout).
 - Windows/macOS support as a guarantee (code stays POSIX-clean and should port,
@@ -197,8 +198,7 @@ Requirement IDs are referenced from the roadmap and tests.
 - **F-CLI-03** Commands: `/help`, `/quit`, `/version`, `/script`, `/reset`.
 - **F-CLI-04** Handle `SIGINT`/`SIGTERM`/EOF (Ctrl-D) gracefully (clean exit, no
   leaks, restore terminal state).
-- **F-CLI-05** (ext) Commands: `/debug`, `/trace`, `/rules`, `/stats`, plus session
-  save/restore and conversation history.
+- **F-CLI-05** (ext) Commands: `/debug`, `/trace`, `/rules`, `/stats`.
 
 ### 4.4 Extended features (`ext`, opt-in)
 
@@ -206,7 +206,9 @@ Requirement IDs are referenced from the roadmap and tests.
 - **F-EXT-02** UTF-8 handling for extended scripts/interfaces.
 - **F-EXT-03** Tracing/debugging of the match pipeline (`/trace`, `/debug`).
 - **F-EXT-04** Rule inspection (`/rules`) and runtime statistics (`/stats`).
-- **F-EXT-05** Conversation history and session save/restore.
+- **F-EXT-05** (deferred; not in v1.0) Optional richer short-term topic context,
+  as specified in [`09-context-research.md`](09-context-research.md). It must be
+  bounded, deterministic, opt-in, and must not change historical-script behavior.
 
 ---
 
@@ -221,8 +223,9 @@ Requirement IDs are referenced from the roadmap and tests.
 - **N-04 Determinism:** See F-ENG-12; required for the fidelity gate.
 - **N-05 Dependencies:** `core` and `cli` depend on the C standard library only.
   `ext` may use additional POSIX APIs but no third-party libraries in v1.0.
-- **N-06 Resource bounds:** Bounded memory for arbitrarily long sessions (the
-  memory queue and history are capped; see [`01-eliza-engine.md`](01-eliza-engine.md)).
+- **N-06 Resource bounds:** Bounded memory for arbitrarily long live sessions
+  (including the historical memory queue; see [`01-eliza-engine.md`](01-eliza-engine.md)).
+  Conversation history is not persisted.
 - **N-07 Build hygiene:** Reproducible `make` build; separate debug/release/asan
   targets; out-of-tree object files.
 
