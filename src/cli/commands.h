@@ -32,4 +32,8 @@ elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
 void elz_cli_print_trace(const elz_session *session, FILE *out);
 void elz_cli_print_debug(const elz_session *session, FILE *out);
 
+/* Non-zero if the active script declares French (via its (LANG ...) line), so
+ * the terminal chrome (banner, startup hint) can match the session's language. */
+int elz_cli_lang_is_fr(const elz_session *session);
+
 #endif /* ELZ_CLI_COMMANDS_H */

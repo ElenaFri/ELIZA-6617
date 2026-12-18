@@ -49,8 +49,9 @@ permitted for `ext` scripts (see §6).
 ```
 script       := greeting [ "START" ] { entry } "(" ")"
 greeting     := "(" text ")"                 ; opening message, printed on start
-entry        := keyword-entry | memory-entry | farewell-entry
+entry        := keyword-entry | memory-entry | farewell-entry | lang-entry
 farewell-entry := "(" "GOODBYE" text ")"    ; optional closing line (extension)
+lang-entry   := "(" "LANG" code ")"         ; optional language code (extension)
 ```
 
 - The **first** list is the greeting/opening line (e.g.
@@ -61,6 +62,11 @@ farewell-entry := "(" "GOODBYE" text ")"    ; optional closing line (extension)
   language entirely in the script — e.g. the French scripts say
   `(GOODBYE AU REVOIR. PRENEZ SOIN DE VOUS.)`. The historical DOCTOR script has
   none, so it is unaffected.
+- An optional `(LANG …)` line (also an extension) declares the script's language
+  code (e.g. `(LANG FR)`; upper-cased like every atom). The engine stays
+  language-neutral, but a localised front-end (the terminal banner/`/help`, the
+  web page's chrome) reads it to match its furniture to the script's language.
+  Absent ⇒ treated as English.
 - An optional bare `START` token may follow (present in the CACM script); it is a
   no-op marker the parser accepts and ignores.
 - Entries follow, in source order (order matters only where the engine says so —
@@ -196,6 +202,7 @@ DOCTOR:
 | `MEMORY` | Declares the memory trigger keyword and transforms. **Required** for recall. |
 | `START` | Optional no-op marker after the greeting. |
 | `GOODBYE` | Optional closing line shown on `/quit` (ELIZA 6617 extension; not in the historical script). Absent ⇒ the CLI prints `Goodbye.`. |
+| `LANG` | Optional language code, e.g. `(LANG FR)` (extension). Lets a front-end localise its chrome to the script's language. Absent ⇒ English. |
 
 The parser must accept a script lacking `MEMORY` (recall simply disabled) and should
 **warn** if `NONE` is missing, since the engine then has no fallback.

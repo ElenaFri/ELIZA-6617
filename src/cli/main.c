@@ -12,6 +12,7 @@
 #include "core/embedded.h"
 
 #include "cli/banner.h"
+#include "cli/commands.h"
 #include "cli/repl.h"
 #include "cli/signals.h"
 
@@ -74,12 +75,17 @@ int main(int argc, char **argv)
 
     elz_cli_install_signals();
 
-    elz_cli_print_banner(stdout);
+    int fr = elz_cli_lang_is_fr(session);
+    elz_cli_print_banner(stdout,
+                         fr ? "une reconstitution fidèle de l'ELIZA de Weizenbaum (1966)"
+                            : "a faithful restoration of Weizenbaum's 1966 ELIZA");
     printf("%s\n", elz_version_string());
     if (script_path != NULL) {
         printf("Script: %s\n", script_path);
     }
-    printf("Type /help for commands, /quit to leave.\n\n");
+    fputs(fr ? "Tapez /help pour les commandes, /quit pour quitter.\n\n"
+             : "Type /help for commands, /quit to leave.\n\n",
+          stdout);
     printf("%s\n", elz_session_greeting(session));
 
     const char *label =

@@ -52,6 +52,12 @@ const char *elz_session_greeting(const elz_session *session);
  * none (the caller should then fall back to its own default). Session-owned. */
 const char *elz_session_farewell(const elz_session *session);
 
+/* The script's language code from its optional (LANG ...) line, upper-cased like
+ * all script atoms (e.g. "FR"), or NULL if unset. Lets a localised front-end
+ * match the chrome to the script's language (compare case-insensitively); the
+ * engine itself stays language-neutral. Session-owned. */
+const char *elz_session_lang(const elz_session *session);
+
 /* Compute the reply to one line of input. *reply points to a session-owned
  * buffer valid until the next call on this session. Deterministic. */
 elz_status elz_session_respond(elz_session *session, const char *input,

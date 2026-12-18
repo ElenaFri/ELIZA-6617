@@ -78,6 +78,8 @@ int main(void)
     /* a script with no (GOODBYE ...) line exposes no farewell; NULL-safe too */
     CHECK(elz_session_farewell(se) == NULL);
     CHECK(elz_session_farewell(NULL) == NULL);
+    CHECK(elz_session_lang(se) == NULL);  /* script above has no (LANG ...) */
+    CHECK(elz_cli_lang_is_fr(se) == 0);   /* -> English chrome             */
 
     elz_session_destroy(se);
     elz_script_free(s);
@@ -123,6 +125,32 @@ int main(void)
     free(eb);
     elz_session_destroy(ese);
     elz_script_free(es);
+
+    /* a (LANG fr) script switches the CLI chrome to French (help/reset/unknown) */
+    CHECK(elz_session_lang(NULL) == NULL); /* NULL-safe */
+    const char *fr_text = "(BONJOUR)(LANG FR)(NONE ((0) (X)))()";
+    elz_script *frs = NULL;
+    CHECK(elz_script_parse(fr_text, strlen(fr_text), &frs, NULL, 0) == ELZ_OK);
+    elz_session *frse = NULL;
+    CHECK(elz_session_create(frs, &frse) == ELZ_OK);
+    CHECK_EQ_STR(elz_session_lang(frse), "FR"); /* script atoms fold to upper case */
+    CHECK(elz_cli_lang_is_fr(frse) == 1);
+
+    char *fb = NULL;
+    size_t fnn = 0;
+    FILE *ff = open_memstream(&fb, &fnn);
+    CHECK(ff != NULL);
+    CHECK(elz_cli_dispatch("/help", frse, "demo", &flags, ff) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/reset", frse, "demo", &flags, ff) == ELZ_CLI_HANDLED);
+    CHECK(elz_cli_dispatch("/nope", frse, "demo", &flags, ff) == ELZ_CLI_HANDLED);
+    fflush(ff);
+    CHECK(strstr(fb, "Commandes") != NULL); /* FR /help   */
+    CHECK(strstr(fb, "initialis") != NULL); /* FR /reset  */
+    CHECK(strstr(fb, "inconnue") != NULL);  /* FR unknown */
+    fclose(ff);
+    free(fb);
+    elz_session_destroy(frse);
+    elz_script_free(frs);
 
     TEST_REPORT("commands");
     return TEST_RESULT();

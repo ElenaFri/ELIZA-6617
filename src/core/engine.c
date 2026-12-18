@@ -102,6 +102,11 @@ const char *elz_session_farewell(const elz_session *session)
     return session != NULL ? session->s->farewell : NULL;
 }
 
+const char *elz_session_lang(const elz_session *session)
+{
+    return session != NULL ? session->s->lang : NULL;
+}
+
 /* -------------------------------------------------------------------- scan */
 
 static bool is_delim_char(char c)

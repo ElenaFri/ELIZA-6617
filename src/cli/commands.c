@@ -20,8 +20,31 @@ static int is_cmd(const char *line, const char *name)
     return after == '\0' || after == ' ' || after == '\t';
 }
 
-static void print_help(FILE *out)
+/* The active script's language, for localising the CLI chrome. The engine is
+ * language-neutral; a script opts in with a (LANG ...) line. */
+int elz_cli_lang_is_fr(const elz_session *session)
 {
+    const char *l = elz_session_lang(session);
+    return l != NULL && (l[0] == 'f' || l[0] == 'F');
+}
+
+static void print_help(const elz_session *session, FILE *out)
+{
+    if (elz_cli_lang_is_fr(session)) {
+        fputs("Commandes :\n"
+              "  /help      afficher cette aide\n"
+              "  /version   afficher la version\n"
+              "  /script    afficher le script actif\n"
+              "  /rules     lister les mots-clés du script actif\n"
+              "  /stats     afficher les statistiques de la conversation\n"
+              "  /trace     basculer l'affichage de la règle déclenchée\n"
+              "  /debug     basculer l'affichage des tokens et de la pile\n"
+              "  /reset     recommencer la conversation\n"
+              "  /quit      quitter ELIZA  (aussi : Ctrl-D)\n"
+              "Tout autre texte que vous saisissez est envoyé à ELIZA.\n",
+              out);
+        return;
+    }
     fputs("Commands:\n"
           "  /help      show this help\n"
           "  /version   show the version\n"
@@ -112,7 +135,7 @@ elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
     }
 
     if (is_cmd(line, "help")) {
-        print_help(out);
+        print_help(session, out);
         return ELZ_CLI_HANDLED;
     }
     if (is_cmd(line, "quit") || is_cmd(line, "exit")) {
@@ -154,11 +177,17 @@ elz_cli_cmd elz_cli_dispatch(const char *line, elz_session *session,
     }
     if (is_cmd(line, "reset")) {
         elz_session_reset(session);
-        fputs("Conversation reset.\n", out);
+        fputs(elz_cli_lang_is_fr(session) ? "Conversation réinitialisée.\n"
+                                          : "Conversation reset.\n",
+              out);
         fprintf(out, "%s\n", elz_session_greeting(session));
         return ELZ_CLI_HANDLED;
     }
 
-    fprintf(out, "Unknown command: %s  (try /help)\n", line);
+    if (elz_cli_lang_is_fr(session)) {
+        fprintf(out, "Commande inconnue : %s  (essayez /help)\n", line);
+    } else {
+        fprintf(out, "Unknown command: %s  (try /help)\n", line);
+    }
     return ELZ_CLI_HANDLED;
 }
