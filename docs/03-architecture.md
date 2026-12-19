@@ -65,15 +65,11 @@ eliza-6617/
 │   │   ├── parser.c           # tree -> script model + dictionary + validation
 │   │   ├── embedded.c/.h      # accessor for the compiled-in DOCTOR script
 │   │   └── engine.c           # scan+keystack (01 §2-3), decompose (01 §4),
-│   │                          #   reassemble (01 §5), memory (01 §6),
-│   │                          #   orchestration (01 §1) + session API impl
+│   │                          #   reassemble (01 §5), MEMORY (01 §6), session API;
+│   │                          #   optional LAST marker is script-driven
 │   ├── ext/                   # EXTENDED — opt-in, may use more POSIX
-│   │   ├── utf8.c/.h          # UTF-8 folding/matching (F-EXT-02)
-│   │   ├── trace.c/.h         # pipeline tracing (/trace, /debug)
-│   │   ├── rules.c/.h         # rule inspection (/rules)
-│   │   ├── stats.c/.h         # runtime stats (/stats)
-│   │   ├── history.c/.h       # conversation history
-│   │   └── session.c/.h       # save/restore (F-EXT-05)
+│   │   ├── ext_info.c         # extension build information
+│   │   └── script_loader.c    # external script loading (F-EXT-01)
 │   ├── cli/                   # TERMINAL APP
 │   │   ├── main.c             # entry; arg parsing
 │   │   ├── repl.c/.h          # read-eval-print loop
@@ -181,10 +177,11 @@ Instead:
 ### 4.2 Session data — bounded, reused buffers
 
 - Per-session state: the memory FIFO (fixed capacity), round-robin cursors (one per
-  rule — stored compactly), and a couple of reusable text buffers for the working
-  sentence and the reply.
-- Working buffers grow on demand to the longest line seen and are then reused, so the
-  steady-state hot path performs **zero allocations**.
+  rule — stored compactly), and the reply/diagnostic buffers.
+- Scripts that use the optional `LAST` response marker allocate one additional
+  fixed 256-byte context buffer at session creation. Historical scripts do not
+  allocate or retain this context.
+- The response hot path performs **zero allocations** after session creation.
 - Hard caps: maximum input line length and maximum token count are documented
   constants; input beyond them is safely truncated with a note rather than allowed to
   drive unbounded allocation (N-03).

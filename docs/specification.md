@@ -206,9 +206,9 @@ Requirement IDs are referenced from the roadmap and tests.
 - **F-EXT-02** UTF-8 handling for extended scripts/interfaces.
 - **F-EXT-03** Tracing/debugging of the match pipeline (`/trace`, `/debug`).
 - **F-EXT-04** Rule inspection (`/rules`) and runtime statistics (`/stats`).
-- **F-EXT-05** (deferred; not in v1.0) Optional richer short-term topic context,
-  as specified in [`09-context-research.md`](09-context-research.md). It must be
-  bounded, deterministic, opt-in, and must not change historical-script behavior.
+- **F-EXT-05** Optional richer short-term context in extended scripts via the
+  `LAST` response-template marker. Context is bounded and transient; historical
+  script behavior must remain unchanged. See [`09-context-research.md`](09-context-research.md).
 
 ---
 
@@ -223,9 +223,11 @@ Requirement IDs are referenced from the roadmap and tests.
 - **N-04 Determinism:** See F-ENG-12; required for the fidelity gate.
 - **N-05 Dependencies:** `core` and `cli` depend on the C standard library only.
   `ext` may use additional POSIX APIs but no third-party libraries in v1.0.
-- **N-06 Resource bounds:** Bounded memory for arbitrarily long live sessions
-  (including the historical memory queue; see [`01-eliza-engine.md`](01-eliza-engine.md)).
-  Conversation history is not persisted.
+- **N-06 Resource bounds:** Bounded memory for arbitrarily long live sessions,
+  including the historical memory queue and the 255-byte short-term context
+  (see [`01-eliza-engine.md`](01-eliza-engine.md) and
+  [`09-context-research.md`](09-context-research.md)). Conversation history is not
+  persisted.
 - **N-07 Build hygiene:** Reproducible `make` build; separate debug/release/asan
   targets; out-of-tree object files.
 

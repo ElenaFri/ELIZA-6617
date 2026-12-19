@@ -103,8 +103,21 @@ int main(void)
     elz_session_destroy(ru_session);
     elz_script_free(ru);
 
-    /* malformed script fails cleanly without crashing */
+    /* LAST is limited to normal response templates, not PRE or MEMORY. */
+    const char *bad_last_pre =
+        "(HI)(K ((0) (PRE (LAST) (=K))))(NONE ((0) (X)))()";
+    const char *bad_last_memory =
+        "(HI)(MEMORY MY (0 MY 0 = LAST))(NONE ((0) (X)))()";
     elz_script *bad = NULL;
+    CHECK(elz_script_parse(bad_last_pre, strlen(bad_last_pre), &bad, NULL, 0) ==
+          ELZ_ERR_PARSE);
+    CHECK(bad == NULL);
+    CHECK(elz_script_parse(bad_last_memory, strlen(bad_last_memory), &bad, NULL, 0) ==
+          ELZ_ERR_PARSE);
+    CHECK(bad == NULL);
+
+    /* malformed script fails cleanly without crashing */
+    bad = NULL;
     char err[64] = {0};
     CHECK(elz_script_parse("(HI) (OPEN ((0) (X))", 20, &bad, err, sizeof(err)) ==
           ELZ_ERR_PARSE);

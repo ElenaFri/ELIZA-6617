@@ -108,8 +108,10 @@ int main(void)
 
     CHECK(strstr(elz_wasm_select_script(2), "clear") != NULL); /* extended, en  */
     CHECK(strstr(submit("i feel lonely"), "LONELY") != NULL);  /* new keyword   */
+    CHECK(strstr(submit("why?"), "I FEEL LONELY") != NULL);
     CHECK(strstr(elz_wasm_select_script(3), "clear") != NULL); /* extended, fr  */
     CHECK(strstr(submit("je suis tr\xc3\xa8s seul"), "SEUL") != NULL); /* new FR kw */
+    CHECK(strstr(submit("pourquoi?"), "JE SUIS TR\xc3\x88S SEUL") != NULL);
     CHECK(strstr(elz_wasm_select_script(1), "clear") != NULL); /* DOCTOR, fr    */
     /* the command chrome follows the active script's language */
     CHECK(strstr(submit("/help"), "Commandes") != NULL);
@@ -121,7 +123,9 @@ int main(void)
     CHECK(strstr(submit("/help"), "Команды") != NULL);
     CHECK(strstr(submit("/bogus"), "Неизвестная") != NULL);
     CHECK(strstr(elz_wasm_select_script(5), "Расширенный сценарий") != NULL); /* extended, ru */
-    CHECK(strstr(submit("я одинок"), "ОДИНОК") != NULL);
+    CHECK(strstr(submit("я чувствую себя одиноко"), "ОДИНОК") != NULL);
+    CHECK(strstr(submit("почему?"), "Я ЧУВСТВУЮ СЕБЯ ОДИНОКО") != NULL);
+    CHECK(strstr(submit("я одинок"), "ОДИНОЧ") != NULL);
     CHECK(strstr(submit("я думаю о моей матери"), "СЕМЬЕ") != NULL);
     CHECK(strstr(submit("я думаю о моей сестре"), "СЕМЬЕ") != NULL);
     CHECK(strstr(submit("я думаю о моем ребенке"), "СЕМЬЕ") != NULL);

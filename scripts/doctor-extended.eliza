@@ -653,12 +653,15 @@ START
         (WHY DO YOU THINK IT IS YOU)
         (WHAT MAKES YOUR SITUATION DIFFERENT))
     ; --- impersonal "why is / does / did / will ..." ---
-    ((0 WHY (* IS DOES DID WILL WOULD) 0)
+    ((0 WHY IS (* IS DOES DID WILL WOULD) 0)
         (WHAT DO YOU THINK)
         (THAT IS A HARD QUESTION - WHAT IS YOUR OWN GUESS)
         (DO YOU EXPECT THERE IS A SIMPLE ANSWER)
         (=WHAT))
-    (=WHAT))
+    ; A bare follow-up can refer to the last substantive user turn. LAST is
+    ; quoted by the engine and remains transient session context only.
+    ((0) (YOU SAID LAST - WHAT WOULD YOU LIKE TO EXPLORE ABOUT THAT))
+    ((0) (=WHAT)))
 
 (EVERYONE 2
     ((0 (* EVERYONE EVERYBODY NOBODY NOONE) 0)

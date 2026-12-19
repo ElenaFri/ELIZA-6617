@@ -88,6 +88,24 @@ int main(void)
     /* a real topic still outranks the SORRY opener */
     CHECK(strstr(reply(se, "i am sorry i hate my job"), "HATE") != NULL);
 
+    /* Context is bounded to the live session and repeated short follow-ups keep
+     * referring to the last non-empty turn until a new turn or reset. */
+    elz_session_reset(se);
+    (void)reply(se, "i feel lonely");
+    CHECK(strstr(reply(se, "why?"), "I FEEL LONELY") != NULL);
+    CHECK(strstr(reply(se, "why?"), "I FEEL LONELY") != NULL);
+    (void)reply(se, "my job is stressful");
+    CHECK(strstr(reply(se, "why?"), "MY JOB IS STRESSFUL") != NULL);
+    char long_turn[501];
+    for (size_t i = 0; i < 100; ++i) {
+        memcpy(long_turn + i * 5, "blah ", 5);
+    }
+    long_turn[sizeof(long_turn) - 1] = '\0';
+    (void)reply(se, long_turn);
+    CHECK(strlen(reply(se, "why?")) < 400);
+    elz_session_reset(se);
+    CHECK(strstr(reply(se, "why?"), "I FEEL LONELY") == NULL);
+
     /* WHY distinguishes a question turned on ELIZA from genuine introspection
      * (the I<->YOU substitution flips the pronoun), and handles rhetorical forms */
     CHECK(strstr(reply(se, "why do you ask"), "MATTER") != NULL);  /* deflect     */
@@ -135,8 +153,23 @@ int main(void)
         CHECK(elz_session_create(efr, &es) == ELZ_OK);
         CHECK(strstr(reply(es, "mon travail me stresse"), "TRAVAIL") != NULL);
         CHECK(strstr(reply(es, "je me sens seul"), "SEUL") != NULL);
+        elz_session_reset(es);
+        (void)reply(es, "je me sens seul");
+        CHECK(strstr(reply(es, "pourquoi?"), "JE ME SENS SEUL") != NULL);
         elz_session_destroy(es);
         elz_script_free(efr);
+    }
+
+    elz_script *eru = NULL;
+    CHECK(elz_ext_load_script_file("scripts/doctor-extended-ru.eliza", &eru, err,
+                                   sizeof(err)) == ELZ_OK);
+    if (eru != NULL) {
+        elz_session *rs = NULL;
+        CHECK(elz_session_create(eru, &rs) == ELZ_OK);
+        (void)reply(rs, "я чувствую себя одиноко");
+        CHECK(strstr(reply(rs, "почему?"), "Я ЧУВСТВУЮ СЕБЯ ОДИНОКО") != NULL);
+        elz_session_destroy(rs);
+        elz_script_free(eru);
     }
 
     TEST_REPORT("ext");

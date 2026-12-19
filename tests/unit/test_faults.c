@@ -80,6 +80,27 @@ int main(void)
     elz_session_destroy(se);
     elz_script_free(script);
 
+    /* Context-enabled scripts allocate a separate bounded buffer. Exercise both
+     * session-allocation failure points and ensure the out pointer stays NULL. */
+    const char context_text[] =
+        "(HI)(WHY ((0) (YOU SAID LAST)) ((0) (GENERIC)))"
+        "(NONE ((0) (FALLBACK)))()";
+    elz_script *context_script = NULL;
+    CHECK(elz_script_parse(context_text, sizeof(context_text) - 1, &context_script,
+                           NULL, 0) == ELZ_OK);
+    CHECK(context_script != NULL);
+    for (long fail_at = 0; fail_at < 2; ++fail_at) {
+        elz_test_malloc_fail_at(fail_at);
+        se = NULL;
+        CHECK(elz_session_create(context_script, &se) == ELZ_ERR_NOMEM);
+        CHECK(se == NULL);
+    }
+    elz_test_fault_reset();
+    CHECK(elz_session_create(context_script, &se) == ELZ_OK);
+    CHECK(se != NULL);
+    elz_session_destroy(se);
+    elz_script_free(context_script);
+
     /* --- parser/sexpr: sweep every arena allocation during a full parse --- */
 
     /* One clean parse to learn how many allocations a full parse makes. */

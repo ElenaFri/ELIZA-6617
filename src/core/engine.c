@@ -23,6 +23,7 @@
 #define ELZ_MEM_LEN 256
 #define ELZ_REPLY_LEN 2048
 #define ELZ_TOK_STORE 2048
+#define ELZ_CONTEXT_LEN 256
 #define ELZ_REDIRECT_DEPTH 16
 
 struct elz_session {
@@ -38,6 +39,7 @@ struct elz_session {
     const elz_keyword *dbg_keys[ELZ_MAX_WORDS];
     int dbg_nkeys;
     char dbg_tokens[ELZ_TOK_STORE];
+    char *last_input;
 };
 
 typedef struct {
@@ -62,6 +64,9 @@ static void session_reset_state(elz_session *se)
     se->turns = 0;
     se->dbg_nkeys = 0;
     se->dbg_tokens[0] = '\0';
+    if (se->last_input != NULL) {
+        se->last_input[0] = '\0';
+    }
     se->trace = (elz_trace){.path = ELZ_PATH_NONE, .decomp = -1, .reasm = -1};
 }
 
@@ -70,11 +75,20 @@ elz_status elz_session_create(const elz_script *script, elz_session **out)
     if (script == NULL || out == NULL) {
         return ELZ_ERR_INVALID;
     }
+    *out = NULL;
     elz_session *se = ELZ_MALLOC(sizeof(*se));
     if (se == NULL) {
         return ELZ_ERR_NOMEM;
     }
     se->s = script;
+    se->last_input = NULL;
+    if (script->has_context) {
+        se->last_input = ELZ_MALLOC(ELZ_CONTEXT_LEN);
+        if (se->last_input == NULL) {
+            free(se);
+            return ELZ_ERR_NOMEM;
+        }
+    }
     session_reset_state(se);
     *out = se;
     return ELZ_OK;
@@ -82,7 +96,10 @@ elz_status elz_session_create(const elz_script *script, elz_session **out)
 
 void elz_session_destroy(elz_session *session)
 {
-    free(session);
+    if (session != NULL) {
+        free(session->last_input);
+        free(session);
+    }
 }
 
 void elz_session_reset(elz_session *session)
@@ -120,12 +137,18 @@ static bool is_delim_char(char c)
  * scanned so far and continue. [FIDELITY] "BUT" as a delimiter is required by
  * the CACM transcript. */
 static void scan(const elz_script *s, const char *in, char *store, const char **words,
-                 int *nwords, const elz_keyword **keys, int *nkeys)
+                 int *nwords, const elz_keyword **keys, int *nkeys,
+                 char *context, size_t context_cap)
 {
     int nw = 0;
     int nk = 0;
     size_t sp = 0;
+    size_t context_len = 0;
+    bool context_full = false;
     size_t i = 0;
+    if (context != NULL) {
+        context[0] = '\0';
+    }
 
     while (in[i] != '\0') {
         char c = in[i];
@@ -139,6 +162,11 @@ static void scan(const elz_script *s, const char *in, char *store, const char **
             }
             nw = 0;
             sp = 0;
+            context_len = 0;
+            context_full = false;
+            if (context != NULL) {
+                context[0] = '\0';
+            }
             i++;
             continue;
         }
@@ -158,6 +186,7 @@ static void scan(const elz_script *s, const char *in, char *store, const char **
         }
         tok[tl] = '\0';
         elz_fold(tok, tl);
+        bool token_truncated = in[i] != '\0' && elz_is_word_char(in[i]);
 
         if (strcmp(tok, "BUT") == 0) {
             if (nk > 0) {
@@ -165,7 +194,28 @@ static void scan(const elz_script *s, const char *in, char *store, const char **
             }
             nw = 0;
             sp = 0;
+            context_len = 0;
+            context_full = false;
+            if (context != NULL) {
+                context[0] = '\0';
+            }
             continue;
+        }
+
+        if (context != NULL && token_truncated) {
+            context_full = true;
+        } else if (context != NULL && !context_full) {
+            size_t need = tl + (context_len > 0 ? 1u : 0u);
+            if (need <= context_cap - 1 - context_len) {
+                if (context_len > 0) {
+                    context[context_len++] = ' ';
+                }
+                memcpy(context + context_len, tok, tl);
+                context_len += tl;
+                context[context_len] = '\0';
+            } else {
+                context_full = true;
+            }
         }
 
         const elz_keyword *de = elz_script_lookup(s, tok);
@@ -284,13 +334,39 @@ static size_t emit_word(char *out, size_t pos, bool *first, const char *w)
     return pos;
 }
 
+static size_t emit_quoted(char *out, size_t pos, bool *first, const char *text)
+{
+    if (!*first && pos < ELZ_REPLY_LEN - 1) {
+        out[pos++] = ' ';
+    }
+    *first = false;
+    if (pos < ELZ_REPLY_LEN - 1) {
+        out[pos++] = '\"';
+    }
+    for (const char *p = text; *p != '\0' && pos < ELZ_REPLY_LEN - 1; ++p) {
+        out[pos++] = *p;
+    }
+    if (pos < ELZ_REPLY_LEN - 1) {
+        out[pos++] = '\"';
+    }
+    return pos;
+}
+
 static void build_reply(char *out, const elz_rpart *parts, int nparts,
-                        const char *const *words, const span *comp, int ncomp)
+                        const char *const *words, const span *comp, int ncomp,
+                        const char *last_input, bool *used_last)
 {
     size_t pos = 0;
     bool first = true;
     for (int i = 0; i < nparts; ++i) {
-        if (parts[i].lit != NULL) {
+        if (parts[i].last_input) {
+            if (last_input != NULL && last_input[0] != '\0') {
+                pos = emit_quoted(out, pos, &first, last_input);
+                if (used_last != NULL) {
+                    *used_last = true;
+                }
+            }
+        } else if (parts[i].lit != NULL) {
             pos = emit_word(out, pos, &first, parts[i].lit);
         } else {
             int ci = parts[i].ref - 1;
@@ -326,10 +402,32 @@ static int build_words(const elz_rpart *parts, int nparts, const char *const *wo
 
 /* --------------------------------------------------------------- transform */
 
+static bool reasm_uses_last(const elz_reasm *re)
+{
+    for (int i = 0; i < re->nparts; ++i) {
+        if (re->parts[i].last_input) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool select_reasm(const elz_rule *rule, int start, bool has_context, int *out)
+{
+    for (int offset = 0; offset < rule->nreasm; ++offset) {
+        int idx = (start + offset) % rule->nreasm;
+        if (has_context || !reasm_uses_last(&rule->reasm[idx])) {
+            *out = idx;
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Returns true and fills se->reply on success; false means "no response from
  * this keyword" (try the next keyword on the stack). */
 static bool transform(elz_session *se, const elz_keyword *kw, const char **words,
-                      int nwords)
+                      int nwords, bool *used_last)
 {
     const char *prebuf[ELZ_MAX_WORDS];
 
@@ -347,15 +445,25 @@ static bool transform(elz_session *se, const elz_keyword *kw, const char **words
             if (!match(se->s, rule->decomp, rule->ndecomp, 0, words, nwords, 0, comp)) {
                 continue;
             }
-            int idx = se->cursor[rule->rule_id];
-            if (rule->nreasm > 0) {
-                se->cursor[rule->rule_id] =
-                    (uint16_t)((idx + 1) % rule->nreasm);
+            for (int ri2 = 0; ri2 < rule->nreasm; ++ri2) {
+                if (reasm_uses_last(&rule->reasm[ri2])) {
+                    *used_last = true;
+                    break;
+                }
             }
+            int idx;
+            if (rule->nreasm == 0 ||
+                !select_reasm(rule, se->cursor[rule->rule_id],
+                              se->last_input != NULL && se->last_input[0] != '\0', &idx)) {
+                continue;
+            }
+            se->cursor[rule->rule_id] =
+                (uint16_t)((idx + 1) % rule->nreasm);
             const elz_reasm *re = &rule->reasm[idx];
             switch (re->kind) {
             case ELZ_R_NORMAL:
-                build_reply(se->reply, re->parts, re->nparts, words, comp, rule->ndecomp);
+                build_reply(se->reply, re->parts, re->nparts, words, comp, rule->ndecomp,
+                            se->last_input, used_last);
                 se->trace.path = ELZ_PATH_RULE;
                 se->trace.keyword = kw->word;
                 se->trace.rank = kw->rank;
@@ -405,7 +513,7 @@ static void memory_push(elz_session *se, const char **words, int nwords)
         return;
     }
     char buf[ELZ_REPLY_LEN];
-    build_reply(buf, m->parts, m->nparts, words, comp, m->ndecomp);
+    build_reply(buf, m->parts, m->nparts, words, comp, m->ndecomp, NULL, NULL);
 
     int slot = (se->mem_head + se->mem_count) % ELZ_MEM_CAP;
     if (se->mem_count == ELZ_MEM_CAP) {
@@ -436,7 +544,7 @@ static bool memory_pop(elz_session *se)
     return true;
 }
 
-static void none_reply(elz_session *se)
+static void none_reply(elz_session *se, bool *used_last)
 {
     const elz_keyword *none = se->s->none;
     if (none == NULL || none->nrules == 0) {
@@ -444,13 +552,17 @@ static void none_reply(elz_session *se)
         return;
     }
     const elz_rule *rule = &none->rules[0];
-    int idx = se->cursor[rule->rule_id];
-    if (rule->nreasm > 0) {
-        se->cursor[rule->rule_id] = (uint16_t)((idx + 1) % rule->nreasm);
+    int idx;
+    if (!select_reasm(rule, se->cursor[rule->rule_id],
+                      se->last_input != NULL && se->last_input[0] != '\0', &idx)) {
+        se->reply[0] = '\0';
+        return;
     }
+    se->cursor[rule->rule_id] = (uint16_t)((idx + 1) % rule->nreasm);
     const elz_reasm *re = &rule->reasm[idx];
     span comp[1] = {{0, 0}};
-    build_reply(se->reply, re->parts, re->nparts, NULL, comp, 0);
+    build_reply(se->reply, re->parts, re->nparts, NULL, comp, 0,
+                se->last_input, used_last);
 }
 
 /* --------------------------------------------------------- observability */
@@ -470,6 +582,14 @@ static void record_tokens(elz_session *se, const char *const *words, int nwords)
     se->dbg_tokens[pos] = '\0';
 }
 
+static void update_context(elz_session *se, const char *current, bool used_last)
+{
+    if (se->last_input == NULL || current == NULL || used_last) {
+        return;
+    }
+    memcpy(se->last_input, current, strlen(current) + 1);
+}
+
 /* ---------------------------------------------------------------- respond */
 
 elz_status elz_session_respond(elz_session *se, const char *input, const char **reply)
@@ -484,7 +604,10 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
     int nwords = 0;
     int nkeys = 0;
 
-    scan(se->s, input, store, words, &nwords, keys, &nkeys);
+    char current_context[ELZ_CONTEXT_LEN];
+    char *context = se->last_input != NULL ? current_context : NULL;
+    scan(se->s, input, store, words, &nwords, keys, &nkeys,
+         context, context != NULL ? sizeof(current_context) : 0);
 
     /* Record the turn for introspection; this never affects the reply. */
     se->turns++;
@@ -493,12 +616,14 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
     record_tokens(se, words, nwords);
     se->dbg_nkeys = 0;
 
+    bool used_last = false;
     if (nkeys == 0) {
         if (memory_pop(se)) {
             se->trace.path = ELZ_PATH_MEMORY;
         } else {
-            none_reply(se);
+            none_reply(se, &used_last);
         }
+        update_context(se, context, used_last);
         *reply = se->reply;
         return ELZ_OK;
     }
@@ -516,13 +641,15 @@ elz_status elz_session_respond(elz_session *se, const char *input, const char **
     }
 
     for (int i = 0; i < nkeys; ++i) {
-        if (transform(se, keys[i], words, nwords)) {
+        if (transform(se, keys[i], words, nwords, &used_last)) {
+            update_context(se, context, used_last);
             *reply = se->reply;
             return ELZ_OK;
         }
     }
 
-    none_reply(se);
+    none_reply(se, &used_last);
+    update_context(se, context, used_last);
     *reply = se->reply;
     return ELZ_OK;
 }

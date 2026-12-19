@@ -222,13 +222,20 @@ static void parse_parts(pctx *c, const elz_sx *first, elz_rpart **out, int *out_
         if (!is_atom(a)) {
             continue;
         }
-        int v;
-        if (parse_int(a->atom, &v)) {
+        parts[k].last_input = atom_eq(a, "LAST");
+        if (parts[k].last_input) {
+            c->s->has_context = true;
             parts[k].lit = NULL;
-            parts[k].ref = v;
-        } else {
-            parts[k].lit = dup(c, a->atom);
             parts[k].ref = 0;
+        } else {
+            int v;
+            if (parse_int(a->atom, &v)) {
+                parts[k].lit = NULL;
+                parts[k].ref = v;
+            } else {
+                parts[k].lit = dup(c, a->atom);
+                parts[k].ref = 0;
+            }
         }
         k++;
     }
@@ -268,6 +275,12 @@ static void parse_reasm(pctx *c, const elz_sx *list, elz_reasm *out)
             return;
         }
         parse_parts(c, tmpl->head, &out->parts, &out->nparts);
+        for (int i = 0; i < out->nparts; ++i) {
+            if (out->parts[i].last_input) {
+                perr(c, "LAST is not allowed in a PRE template");
+                break;
+            }
+        }
         out->redirect = redirect_target(c, redir);
     } else if (is_atom(first) && first->atom[0] == '=') {
         out->kind = ELZ_R_REF;
@@ -464,6 +477,12 @@ static void parse_memory(pctx *c, const elz_sx *list)
         mem[k].decomp = d;
         mem[k].ndecomp = di;
         parse_parts(c, eq->next, &mem[k].parts, &mem[k].nparts);
+        for (int i = 0; i < mem[k].nparts; ++i) {
+            if (mem[k].parts[i].last_input) {
+                perr(c, "LAST is not allowed in a MEMORY transform");
+                return;
+            }
+        }
         k++;
     }
     c->s->mem = mem;

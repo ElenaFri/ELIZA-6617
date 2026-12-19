@@ -145,11 +145,18 @@ reassembly     := "(" { reasm-elem } ")"             ; normal response template
                 | "(" "PRE" "(" { reasm-elem } ")" redirect ")"  ; pre-transform then redirect
 reasm-elem     := word                               ; literal
                 | integer                            ; text of decomposition component n
+                | "LAST"                             ; quoted previous user turn (extension)
 ```
 
 Semantics are defined in [`01-eliza-engine.md`](01-eliza-engine.md) §4–§5. Key points:
 
 - Reassembly integers are **1-indexed** references to decomposition components.
+- `LAST` inserts the previous normalized input phrase, surrounded by double quotes.
+  It is available only in normal response templates (not `PRE` templates or
+  `MEMORY` transforms); if no prior non-empty turn exists, that reassembly is skipped. A rule using `LAST` preserves
+  the previous context so a chain of follow-up replies keeps the same antecedent.
+  This ELIZA 6617 extension stores at most 255 bytes per live session and is not
+  used by the historical DOCTOR script.
 - `(* …)` and `(/ …)` may appear only in **decomposition**; they are a single element
   capturing a single word.
 - Spacing inside sets may be tight (`(*AM IS ARE WAS)`) or loose

@@ -44,8 +44,9 @@ typedef enum {
 } elz_reasm_kind;
 
 typedef struct {
-    const char *lit; /* literal word, or NULL for a reference */
+    const char *lit; /* literal word, or NULL for a reference/context marker */
     int ref;         /* 1-based decomposition component index */
+    bool last_input; /* expands to the quoted previous normalized input phrase */
 } elz_rpart;
 
 typedef struct {
@@ -92,6 +93,7 @@ struct elz_script {
     const char *greeting;
     const char *farewell; /* optional (GOODBYE ...) line; NULL if unset */
     const char *lang;     /* optional (LANG ...) code (e.g. "fr"); NULL if unset */
+    bool has_context;     /* script uses the LAST reassembly marker */
 
     elz_keyword *keys;
     int nkeys;

@@ -270,7 +270,8 @@ START
         (QU'EN PENSEZ-VOUS VOUS-MÊME)
         (Y A-T-IL UNE RÉPONSE QUE VOUS CRAIGNEZ)
         (=QUOI))
-    (=QUOI))
+    ((0) (VOUS AVEZ DIT LAST - QU'EST-CE QUE CELA ÉVOQUE POUR VOUS))
+    ((0) (=QUOI)))
 
 (QUOI
     ((0)

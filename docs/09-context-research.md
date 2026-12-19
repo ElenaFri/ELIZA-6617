@@ -1,62 +1,66 @@
-# 09 — Richer Context Research
+# 09 — Richer Context
 
-## Decision
+## Privacy decision
 
-ELIZA 6617 will not save or restore conversation transcripts or session state in
-v1.0. Conversation text can contain sensitive personal information; retaining it
-in browser storage or a local file would create persistence and deletion risks that
-are unnecessary for the core experience. The browser demo keeps its transcript only
-in page memory, and closing/reloading the page discards it. No user text is sent to
-a server by the conversation engine.
+ELIZA 6617 does not save or restore conversation transcripts or session state.
+Conversation text can contain sensitive personal information; retaining it in browser
+storage or local files would create persistence and deletion risks that are not
+needed for the core experience. The browser transcript exists only in page memory
+and is discarded when the page is closed or reset. User messages are processed by
+the local engine and are not sent to a server.
 
-This decision removes conversation history/session save-restore from the v1.0
-requirements. It does not remove ELIZA's existing in-session MEMORY mechanism,
-which is part of the historical algorithm and remains bounded to the live session.
+When a script uses the `LAST` marker, the engine retains one bounded, normalized
+input phrase in the live session. It is not a transcript or persistent history: it
+is limited to 255 bytes, kept only in session memory, cleared by reset, and
+discarded when the session ends. Scripts without `LAST` neither allocate nor
+retain this context. The historical `MEMORY` mechanism remains separate and bounded
+as well.
 
-## Current context mechanisms
+## Existing and new context behavior
 
-- The engine processes each input independently, using that turn's normalized
-  tokens and keyword stack.
+- Every input is still matched independently against the active script's keywords
+  and decomposition rules.
 - The historical `MEMORY` transform can retain selected fragments and return one
   when a later turn has no matching keyword. Its fixed-capacity queue is cleared
   at reset and is never persisted.
 - The engine records the most recent turn's tokens and decision trace for
-  observability. These are diagnostics, not semantic context, and do not affect
-  replies.
-- Scripts can recognize explicit forms and aliases, but the engine has no general
-  coreference, topic model, pronoun resolution, or natural-language inference.
+  observability. These diagnostics do not affect replies.
+- Extended scripts may use the `LAST` reassembly marker to insert the previous
+  normalized input phrase, surrounded by quotation marks. This gives a deliberately
+  narrow way to make a short follow-up (such as “why?”) refer to what the user just
+  said. It performs no coreference resolution or inference.
+- A context-bearing rule preserves the prior context so consecutive short
+  follow-ups continue to refer to the same phrase. A new turn replaces it; reset
+  clears it. If there is no prior phrase, rules requiring `LAST` are skipped in
+  favor of the script's generic response.
+- Context is normalized to the engine's uppercase token form before storage. It is
+  captured before ELIZA's pronoun substitutions, so a quoted turn reflects the
+  user's wording rather than the engine's reflected tokens. It is truncated only
+  at complete token boundaries.
 
-## Recommended richer-context direction
+The feature is opt-in through the marker in a script response template. The
+historical DOCTOR script does not use it, and its CACM golden transcript remains
+byte-for-byte unchanged. The English, French, and Russian extended scripts use it
+in their generic WHY follow-up handling.
 
-Treat richer context as an **opt-in extension**, not as a change to the historical
-engine or its script. A future implementation should add a small, explicit
-short-term topic state to the extended conversation path. It should:
+## Limits and safety properties
 
-1. Track only a bounded topic identifier selected by a declared script keyword;
-   never retain or replay whole user messages.
-2. Use that topic only for a narrow set of unambiguous follow-ups (for example,
-   `why?` or `tell me more`) when the current turn contains no substantive topic.
-3. Clear or replace the topic on `/reset`, script/language change, or a new
-   substantive topic; keep all state in memory and discard it when the session ends.
-4. Remain deterministic, allocation-free in the core path, and opt-in for extended
-   scripts. The historical DOCTOR script and CACM golden transcript must remain
-   byte-for-byte unchanged.
-5. Never infer sensitive attributes or claim understanding beyond the explicit
-   rule that fired. A generic fallback is preferable to a misleading contextual
-   answer.
+- Context storage has a fixed 256-byte buffer per live session; there is no
+  allocation per turn and no unbounded growth during long conversations.
+- Only one normalized turn is retained; the engine does not store a conversation
+  history or infer sensitive attributes.
+- Quoted context is emitted as plain text by the front ends, not interpreted as
+  markup.
+- Context handling is deterministic and script-driven. A generic fallback remains
+  available when there is no prior turn.
+- This is not a natural-language understanding system. Context is only reused when
+  a script explicitly places `LAST` in a response template.
 
-The current per-script MEMORY transforms do not meet this use case: they retain
-selected utterance fragments and are triggered by a designated keyword, rather
-than identifying a current topic for follow-up resolution. Reusing them for
-implicit topic tracking would conflate two different behaviors.
+## Validation
 
-## Validation criteria for a future implementation
-
-- A follow-up with an established topic is routed to a topic-specific response.
-- A follow-up without an established topic keeps the current generic behavior.
-- A new substantive keyword replaces the previous topic; reset clears it.
-- Irrelevant intervening turns do not cause unbounded state or stale-topic replies.
-- Behavior is repeatable across identical input sequences.
-- English historical golden tests remain byte-exact; French/Russian and extended
-  scripts receive language-specific tests before opting in.
-- Long conversations keep constant bounded context storage.
+- Extended English, French, and Russian tests verify that “why?” refers to the
+  preceding statement and that the user's pronouns are not rewritten in the quote.
+- Repeated follow-ups retain the same antecedent; a new turn replaces it; reset
+  clears it.
+- The historical CACM transcript remains a byte-exact regression gate.
+- Fixed-size storage bounds context independently of conversation length.

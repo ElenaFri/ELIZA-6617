@@ -13,7 +13,7 @@
 | 2 | ELIZA core | Working conversational engine | Unit tests green |
 | 3 | DOCTOR script | Reproduces historical conversations | **`cacm-1966.txt` byte-exact** |
 | 4 | Terminal interface | Interactive CLI app | REPL + commands + signals |
-| 5 | Modern extensions | Experimental platform on the engine | Research documented; `core-only` links |
+| 5 | Modern extensions | Experimental platform on the engine | Context tests green; `core-only` links |
 | 6 | Quality & portability | Stable, portable version | ASan/UBSan/Valgrind clean, CI green |
 | 7 | Release 1.0 | Published v1.0.0 | All acceptance criteria (spec §7) |
 
@@ -114,7 +114,7 @@ validation mode, and documenting any divergences from the original beyond CACM.
       session and script; command dispatcher unit-tested (`test_commands`) and
       ASan/UBSan-clean. **Met.**
 
-## Milestone 5 — Modern extensions (F-EXT-*, `ext` only) ✅
+## Milestone 5 — Modern extensions (F-EXT-*) ✅
 
 - [x] External script support (F-EXT-01) — `elz_ext_load_script_file`
       (`src/ext/script_loader.c`) + `./eliza --script FILE`.
@@ -149,12 +149,12 @@ validation mode, and documenting any divergences from the original beyond CACM.
       2-letter `lang` code (`elz_wasm_script_lang`), and the page derives the
       available choices from that data.
 - [x] Conversation history + session save/restore explicitly excluded from v1.0
-      (privacy decision: do not retain chat text in browser storage or local files;
-      see [`09-context-research.md`](09-context-research.md)). The live transcript
-      remains page/session-local and is discarded on exit/reset.
-- [x] Explore richer context handling (research spike) — findings and a bounded,
-      opt-in design are documented in [`09-context-research.md`](09-context-research.md).
-      Implementation is a future extension; historical behavior remains unchanged.
+      (privacy decision: chat text is not retained in browser storage or local files;
+      see [`09-context-research.md`](09-context-research.md)).
+- [x] Richer context handling — bounded, transient `LAST` context marker in reply
+      templates, exercised by the English, French, and Russian extended scripts.
+      Historical DOCTOR does not use this extension; the CACM fidelity test remains
+      byte-exact.
 - **Gate:** `make core-only` still links (separation preserved,
       [`03`](03-architecture.md) §1) — **verified**; historical golden test
       unchanged (the enriched vocabulary lives only in the external script).
