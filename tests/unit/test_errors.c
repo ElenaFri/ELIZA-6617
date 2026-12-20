@@ -39,6 +39,7 @@ int main(void)
         "(HI)(MEMORY)()",               /* MEMORY must name a keyword             */
         "(HI)(MEMORY MY HELLO)()",      /* memory transform must be a list        */
         "(HI)(MEMORY MY (0 YOUR 0))()", /* memory transform missing '='          */
+        "(HI)(MEMORY MY ((X) = Y))()",  /* list in a memory decomposition (fuzz)  */
         "(HI)(K ((0 (A B)) (Y)))()",    /* unexpected list in decomposition       */
         "(HI)(K ((0) (=)))()",          /* redirect missing keyword              */
         "(HI)(K ((0) (PRE)))()",        /* malformed PRE                         */
@@ -50,6 +51,22 @@ int main(void)
             fprintf(stderr, "  did not fail cleanly: %s\n", bad[i]);
         }
         CHECK(parse_fails(bad[i]));
+    }
+
+    /* a number too large for int saturates instead of overflowing (UB) — found
+     * by the parser fuzzer; must parse cleanly and answer without crashing */
+    {
+        elz_script *s3 = NULL;
+        const char *t = "(HI)(K 999999999999999999999 ((0) (OK)))(NONE ((0) (N)))()";
+        CHECK(elz_script_parse(t, strlen(t), &s3, NULL, 0) == ELZ_OK);
+        if (s3 != NULL) {
+            elz_session *se3 = NULL;
+            CHECK(elz_session_create(s3, &se3) == ELZ_OK);
+            const char *r = NULL;
+            CHECK(elz_session_respond(se3, "k", &r) == ELZ_OK);
+            elz_session_destroy(se3);
+            elz_script_free(s3);
+        }
     }
 
     /* a diagnostic longer than the caller's buffer is truncated, not overflowed */

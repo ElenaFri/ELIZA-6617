@@ -224,6 +224,21 @@ int main(void)
     CHECK(elz_script_keyword_info(NULL, 0, &ki) == -1);
     CHECK(elz_script_keyword_info(s, 0, NULL) == -1);
 
+    /* --- long conversation: thousands of turns stay bounded (N-06) --- */
+    elz_session_reset(se);
+    int all_ok = 1;
+    for (int i = 0; i < 5000; ++i) {
+        /* cycle the memory FIFO (push), the recall path, and a keyword rule so
+         * the round-robin cursors and queue wrap many times over */
+        if (elz_session_respond(se, "my mother is here", &r) != ELZ_OK) all_ok = 0;
+        if (elz_session_respond(se, "zxqw", &r) != ELZ_OK) all_ok = 0;
+        if (elz_session_respond(se, "i am sad", &r) != ELZ_OK) all_ok = 0;
+    }
+    CHECK(all_ok);
+    CHECK(elz_session_memory_count(se) <= 24); /* FIFO stays at its fixed cap */
+    CHECK(elz_session_turns(se) == 15000);     /* every turn counted, no desync */
+    CHECK(r != NULL);
+
     elz_session_destroy(se);
     elz_script_free(s);
 

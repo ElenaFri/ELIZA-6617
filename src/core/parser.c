@@ -4,6 +4,7 @@
  * docs/02-script-format.md. */
 #include "eliza/eliza.h"
 
+#include <limits.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -56,7 +57,12 @@ static bool parse_int(const char *s, int *out)
         if (!elz_is_digit(*p)) {
             return false;
         }
-        v = v * 10 + (*p - '0');
+        int digit = *p - '0';
+        if (v > (INT_MAX - digit) / 10) {
+            v = INT_MAX; /* saturate instead of overflowing (would be UB) */
+        } else {
+            v = v * 10 + digit;
+        }
     }
     *out = v;
     return true;
@@ -465,6 +471,10 @@ static void parse_memory(pctx *c, const elz_sx *list)
         }
         int di = 0;
         for (const elz_sx *a = m->head; a != eq; a = a->next) {
+            if (!is_atom(a)) {
+                perr(c, "memory transform decomposition must use atoms");
+                return;
+            }
             elz_decomp_elem e = {0};
             if (strcmp(a->atom, "0") == 0) {
                 e.kind = ELZ_D_WILD;

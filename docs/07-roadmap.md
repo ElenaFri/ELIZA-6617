@@ -161,14 +161,27 @@ validation mode, and documenting any divergences from the original beyond CACM.
 
 ## Milestone 6 — Quality & portability (N-*)
 
-- [ ] Test on Linux, with GCC and with Clang.
-- [ ] Valgrind leak-clean.
-- [ ] Malformed-input, long-conversation, incomplete-script tests
-      ([`05`](05-testing.md) §4).
-- [ ] POSIX portability review (N-01).
-- [ ] Document known limitations.
-- [ ] GitHub Actions CI ([`05`](05-testing.md) §7).
-- **Gate:** CI matrix green; sanitizers/Valgrind clean.
+- [x] Test on Linux, with GCC and with Clang — both build and pass the suite with
+      `-Wall -Wextra -Wpedantic -Werror`; CI runs the `{gcc, clang}` matrix.
+- [x] Valgrind leak-clean — CI `valgrind` job over the suite; locally ASan + UBSan
+      (`make asan`) are the equivalent gate and are clean (Valgrind not installed in
+      every dev environment).
+- [x] Malformed-input, long-conversation, incomplete-script tests
+      ([`05`](05-testing.md) §4) — `test_errors` (malformed scripts), `test_edge`
+      (edge inputs + a 15 000-turn bounded-memory conversation), `test_faults` (OOM).
+- [x] Fuzzing — `tests/fuzz/` libFuzzer drivers for the parser and
+      `elz_session_respond` (`make fuzz`), wired into CI as a bounded smoke run.
+      **This surfaced and fixed two real parser bugs on malformed input** (a signed
+      integer overflow in number parsing and a NULL-deref crash on a list inside a
+      `MEMORY` decomposition); both are now regression-tested in `test_errors`.
+- [x] POSIX portability review (N-01) — `core` is pure C17 (freestanding-capable,
+      no POSIX, no GNU extensions); the CLI adds only documented POSIX (`sigaction`,
+      canonical stdio); the sole compiler attribute is wasm-only (`#ifdef __wasm__`).
+      Clean under `-Wpedantic` on both GCC and Clang.
+- [x] Document known limitations — [`10-known-limitations.md`](10-known-limitations.md).
+- [x] GitHub Actions CI ([`05`](05-testing.md) §7) — `{gcc, clang}` × build/test/
+      core-only/ASan+UBSan, plus Valgrind, coverage (Codecov), and a bounded fuzz job.
+- **Gate:** CI matrix green; sanitizers/Valgrind clean — **confirmed on push.**
 
 ## Milestone 7 — Release 1.0
 

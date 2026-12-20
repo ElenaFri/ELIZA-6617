@@ -252,6 +252,28 @@ valgrind: test
 	 done
 	@echo "valgrind: clean"
 
+# ---- Fuzzing (libFuzzer; needs clang) ------------------------------------
+# Drivers for the two untrusted-input surfaces: the script parser and
+# elz_session_respond. Built with the fuzzer + ASan/UBSan so any crash, leak,
+# or UB aborts with a reproducer. See docs/05-testing.md §4 and tests/fuzz/.
+
+FUZZ_CC    ?= clang
+FUZZ_FLAGS := $(CSTD) -g -O1 -fsanitize=fuzzer,address,undefined $(CPPFLAGS)
+FUZZ_BIN   := $(BIN)/fuzz_parser $(BIN)/fuzz_respond
+
+$(BIN)/fuzz_parser: tests/fuzz/fuzz_parser.c $(CORE_SRC) $(EMBED_SRC)
+	@mkdir -p $(@D)
+	$(FUZZ_CC) $(FUZZ_FLAGS) -o $@ $^
+
+$(BIN)/fuzz_respond: tests/fuzz/fuzz_respond.c $(CORE_SRC) $(EMBED_SRC)
+	@mkdir -p $(@D)
+	$(FUZZ_CC) $(FUZZ_FLAGS) -o $@ $^
+
+.PHONY: fuzz
+fuzz: $(FUZZ_BIN)
+	@echo "built fuzz drivers: $(FUZZ_BIN)"
+	@echo "run e.g.: $(BIN)/fuzz_parser -max_total_time=30 tests/fuzz/corpus-parser"
+
 # ---- Housekeeping --------------------------------------------------------
 
 .PHONY: run

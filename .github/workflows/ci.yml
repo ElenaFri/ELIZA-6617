@@ -42,6 +42,18 @@ jobs:
       - name: Run tests under Valgrind
         run: make valgrind
 
+  fuzz:
+    name: fuzz (smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build fuzz drivers (libFuzzer + ASan/UBSan)
+        run: make fuzz FUZZ_CC=clang
+      - name: Fuzz the script parser (bounded)
+        run: build/bin/fuzz_parser -max_total_time=60 tests/fuzz/corpus-parser
+      - name: Fuzz elz_session_respond (bounded)
+        run: build/bin/fuzz_respond -max_total_time=60 tests/fuzz/corpus-respond
+
   coverage:
     name: coverage
     runs-on: ubuntu-latest
