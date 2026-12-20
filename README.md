@@ -2,49 +2,39 @@
 
 [![codecov](https://codecov.io/gh/ElenaFri/ELIZA-6617/branch/main/graph/badge.svg)](https://codecov.io/gh/ElenaFri/ELIZA-6617)
 
-A C17 restoration of Joseph Weizenbaum's 1966 ELIZA. The historical
-keyword-driven engine is reproduced faithfully and kept structurally separate
-from a set of modern extensions: new scripts, additional languages, a terminal
-UI and a WebAssembly build.
+A C17 restoration of Joseph Weizenbaum's 1966 ELIZA: the historical
+keyword-driven engine, reproduced faithfully and kept separate from modern
+extensions (extra scripts, languages, a terminal UI, a WebAssembly build).
 
 ## Build and run
 
 ```sh
 make          # build ./eliza
 make test     # run the unit tests
-./eliza       # built-in 1966 English DOCTOR
 ```
-
-The engine is script-driven: point `--script` at any `.eliza` file to change
-ELIZA's whole vocabulary without touching the code.
 
 ```sh
-./eliza --script scripts/doctor-extended-fr.eliza
+./eliza                                             # built-in 1966 DOCTOR
+./eliza --script scripts/doctor-extended-fr.eliza   # any .eliza script
 ```
 
-Six scripts ship — the historical and the extended DOCTOR, each in English,
-French and Russian. Inside a session, `/help` lists the commands.
+Six scripts ship (the historical and extended DOCTOR, each in English, French
+and Russian); `/help` lists the in-session commands.
 
-## Demo
+## In the browser
 
-[![Captured xterm session: French extended ELIZA](media/eliza-6617-demo-fr.png)](media/eliza-6617-demo-fr.mp4)
+Compiles to a freestanding WebAssembly module that runs entirely client-side -
+deployed to GitHub Pages on every push (<https://elenafri.github.io/ELIZA-6617/>),
+or served locally:
 
-A recording of the real terminal running the French extended script, with
-keystroke sound (click to play). Regenerate with
-`make all && python3 tools/capture_french_terminal_demo.py`.
+```sh
+make serve    # build the WASM and serve ./web at http://localhost:8000
+```
 
-## Browser (WebAssembly)
-
-ELIZA 6617 also compiles to a freestanding WebAssembly module that runs entirely
-client-side, rebuilt and deployed to GitHub Pages on every push.
-
-- Live demo: <https://elenafri.github.io/ELIZA-6617/>
-- Local: `make serve` (serves `./web` at <http://localhost:8000>)
-
-The page ships a web app manifest, so it can be installed and launched without
-the browser's address bar.
+(`make wasm` needs clang + wasm-ld; `make serve` also needs python3.) See the
+[terminal demo](media/eliza-6617-demo-fr.mp4).
 
 ## Documentation
 
-See [`docs/`](docs/) for the specification, engine algorithm, script format,
-architecture, testing strategy, licensing and roadmap.
+See [`docs/`](docs/) — specification, engine, script format, architecture,
+testing, licensing, roadmap.
