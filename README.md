@@ -6,6 +6,8 @@ A C17 restoration of Joseph Weizenbaum's 1966 ELIZA: the historical
 keyword-driven engine, reproduced faithfully and kept separate from modern
 extensions (extra scripts, languages, a terminal UI, a WebAssembly build).
 
+[![ELIZA 6617 — French extended DOCTOR in the terminal](media/eliza-6617-demo-fr.png)](media/eliza-6617-demo-fr.mp4)
+
 ## Build and run
 
 ```sh
@@ -26,7 +28,7 @@ See [example conversations](docs/examples.md).
 
 ## In the browser
 
-Compiles to a freestanding WebAssembly module that runs entirely client-side -
+Compiles to a freestanding WebAssembly module that runs entirely client-side —
 deployed to GitHub Pages on every push (<https://elenafri.github.io/ELIZA-6617/>),
 or served locally:
 
@@ -34,8 +36,7 @@ or served locally:
 make serve    # build the WASM and serve ./web at http://localhost:8000
 ```
 
-(`make wasm` needs clang + wasm-ld; `make serve` also needs python3.) See the
-[terminal demo](media/eliza-6617-demo-fr.mp4).
+(`make wasm` needs clang + wasm-ld; `make serve` also needs python3.)
 
 ## Documentation
 
