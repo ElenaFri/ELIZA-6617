@@ -86,7 +86,7 @@ int main(int argc, char **argv)
         printf(ru ? "Сценарий: %s\n" : "Script: %s\n", script_path);
     }
     fputs(ru ? "Введите /help для списка команд, /quit для выхода.\n\n"
-          : fr ? "Tapez /help pour les commandes, /quit pour quitter.\n\n"
+          : fr ? "Tapez /help pour voir les commandes, /quit pour quitter.\n\n"
                : "Type /help for commands, /quit to leave.\n\n",
           stdout);
     printf("%s\n", elz_session_greeting(session));
