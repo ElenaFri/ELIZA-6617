@@ -22,6 +22,7 @@ import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import termios
 import time
 import wave
@@ -34,7 +35,7 @@ SCRIPT = "scripts/doctor-extended-fr.eliza"
 VIDEO = ROOT / "media" / "eliza-6617-demo-fr.mp4"
 POSTER = ROOT / "media" / "eliza-6617-demo-fr.png"
 WIDTH, HEIGHT = 1920, 1080
-COLUMNS, ROWS = 132, 40
+COLUMNS, ROWS = 132, 38
 
 SAMPLE_RATE = 44100
 INITIAL_PUMP = 3.5      # quiet lead-in so the first key lands well into the video
@@ -53,21 +54,23 @@ TYPING_SEED = 6617
 
 # A connected conversation: each line answers ELIZA's previous question, so the
 # patient's side reads as a real train of thought rather than a feature list.
-# Lonely -> because work consumes me -> exhausted -> sleeping badly -> I wake
-# thinking of my mother -> I won't confide in her -> why does it all weigh on me
-# -> thanks -> sorry. It still exercises the extended behaviours (loneliness,
-# emotion reflection with a feminine ELIZA, work, sleep, family, a nuanced "no",
-# and the context-aware "why" that quotes the previous turn).
+# A woman, recent graduate, can't land a job, a hard relationship with her
+# parents, worried about her children. It exercises the extended behaviours:
+# the enriched job-search handling, belief reflection, family with clean echoes,
+# the wish branch, a feminine emotion reflection (ELIZA and patient both
+# feminine), the context-aware "why" that quotes the previous turn, thanks and
+# apology.
 INPUTS = (
-    "je me sens très seul depuis quelque temps",
-    "mon travail me prend tout mon temps",
-    "je suis complètement épuisé",
-    "et je dors très mal la nuit",
-    "je me réveille en pensant à ma mère",
-    "non je ne me confie pas à elle",
-    "pourquoi est-ce que tout me pèse autant",
+    "je cherche du travail depuis mon diplôme",
+    "je crois que je n'y arriverai jamais",
+    "mes parents ne me soutiennent pas",
+    "ma mère me critique sans arrêt",
+    "je m'inquiète beaucoup pour mes enfants",
+    "je veux leur offrir une vie meilleure",
+    "je suis complètement épuisée",
+    "pourquoi est-ce si dur pour moi",
     "merci de m'écouter",
-    "pardon d'être aussi négatif",
+    "pardon de me plaindre",
 )
 
 
@@ -258,23 +261,25 @@ def detect_first_keystroke(video, work_dir, fps=20, window=4.0):
 # Display / process plumbing.                                                  #
 # --------------------------------------------------------------------------- #
 
-def choose_display():
-    socket_dir = Path("/tmp/.X11-unix")
-    for number in range(90, 120):
-        if not (socket_dir / f"X{number}").exists():
-            return number
-    raise SystemExit("No free X display is available for the capture.")
-
-
-def wait_for_display(process, socket_path):
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
+def read_display_number(read_fd, process, timeout=10.0):
+    """Read the display number Xvfb reports on its -displayfd pipe. Xvfb writes
+    it only once the server is ready, so this also serves as the readiness
+    signal — no need to scan the shared X socket directory for a free number."""
+    deadline = time.monotonic() + timeout
+    buffer = b""
+    while b"\n" not in buffer:
         if process.poll() is not None:
-            raise SystemExit("Xvfb exited before its display became ready.")
-        if socket_path.exists():
-            return
-        time.sleep(0.1)
-    raise SystemExit("Timed out waiting for the Xvfb display.")
+            raise SystemExit("Xvfb exited before reporting a display.")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise SystemExit("Timed out waiting for the Xvfb display.")
+        readable, _, _ = select.select([read_fd], [], [], min(0.2, remaining))
+        if read_fd in readable:
+            chunk = os.read(read_fd, 64)
+            if not chunk:
+                break
+            buffer += chunk
+    return int(buffer.strip())
 
 
 def stop_process(process):
@@ -290,30 +295,38 @@ def stop_process(process):
 def capture():
     require_programs()
     VIDEO.parent.mkdir(parents=True, exist_ok=True)
-    display_number = choose_display()
-    display = f":{display_number}.0"
-    screen = display.split(".0")[0]
-    socket_path = Path(f"/tmp/.X11-unix/X{display_number}")
 
-    work_dir = Path("/tmp") / f"eliza-demo-{os.getpid()}"
-    work_dir.mkdir(parents=True, exist_ok=True)
+    # A private, unpredictable working directory (created mode 0700) via the
+    # tempfile module, rather than a guessable path in a shared, world-writable
+    # temporary root.
+    work_dir = Path(tempfile.mkdtemp(prefix="eliza-demo-"))
     log_path = work_dir / "keys.log"
     silent = work_dir / "silent.mp4"
     clicks = work_dir / "clicks.wav"
-    env = dict(os.environ, DISPLAY=screen, ELIZA_DEMO_LOG=str(log_path))
     xvfb = terminal = encoder = None
+    read_fd, write_fd = os.pipe()
 
     try:
+        # Let Xvfb pick a free display itself and report it on write_fd.
         xvfb = subprocess.Popen(
-            ["Xvfb", screen, "-screen", "0", f"{WIDTH}x{HEIGHT}x24",
-             "-nolisten", "tcp", "-ac", "-noreset"],
+            ["Xvfb", "-displayfd", str(write_fd), "-screen", "0",
+             f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp", "-ac", "-noreset"],
+            pass_fds=(write_fd,),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
-        wait_for_display(xvfb, socket_path)
+        os.close(write_fd)
+        write_fd = None
+        display_number = read_display_number(read_fd, xvfb)
+        os.close(read_fd)
+        read_fd = None
+
+        display = f":{display_number}.0"
+        env = dict(os.environ, DISPLAY=f":{display_number}",
+                   ELIZA_DEMO_LOG=str(log_path))
 
         terminal = subprocess.Popen(
             [
-                "xterm", "+sb", "-geometry", f"{COLUMNS}x{ROWS}+70+8",
+                "xterm", "+sb", "-geometry", f"{COLUMNS}x{ROWS}+70+16",
                 "-fa", "DejaVu Sans Mono", "-fs", "16",
                 "-bg", "#07110e", "-fg", "#d8e6d9", "-cr", "#9be5a7",
                 "-title", "ELIZA 6617 — DOCTOR français étendu",
@@ -353,6 +366,9 @@ def capture():
         stop_process(terminal)
         stop_process(encoder)
         stop_process(xvfb)
+        for fd in (read_fd, write_fd):
+            if fd is not None:
+                os.close(fd)
 
     duration = float(subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",

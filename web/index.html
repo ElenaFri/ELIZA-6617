@@ -49,7 +49,8 @@
     font:inherit; font-size:.85rem; padding:.15rem .3rem; border-radius:4px;
   }
   .controls select:focus { outline:none; border-color:var(--fg); }
-  .langtoggle { display:inline-flex; border:1px solid var(--dim); border-radius:4px; overflow:hidden; }
+  .langtoggle { display:inline-flex; border:1px solid var(--dim); border-radius:4px;
+               overflow:hidden; margin:0; padding:0; min-inline-size:0; }
   .langtoggle button {
     background:#060906; color:var(--dim); border:0; border-left:1px solid var(--dim);
     font:inherit; font-size:.85rem; padding:.15rem .7rem; cursor:pointer; letter-spacing:.05em;
@@ -67,7 +68,7 @@
     <p id="tagline">a restoration of Weizenbaum's 1966 ELIZA</p>
   </header>
   <div class="controls">
-    <span class="langtoggle" id="langtoggle" role="group" aria-label="language"></span>
+    <fieldset class="langtoggle" id="langtoggle" aria-label="language"></fieldset>
     <label id="verlabel" for="scriptsel">version:</label>
     <select id="scriptsel" disabled aria-label="active version"></select>
   </div>

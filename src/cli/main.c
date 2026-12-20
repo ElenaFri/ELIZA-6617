@@ -79,8 +79,8 @@ int main(int argc, char **argv)
     int ru = elz_cli_lang_is_ru(session);
     elz_cli_print_banner(stdout, ru ? "ДОКТОР" : "DOCTOR",
                          ru ? "реконструкция программы ELIZA Джозефа Вейценбаума (1966)"
-                         : fr ? "une reconstitution fidèle de l'ELIZA de Weizenbaum (1966)"
-                              : "a faithful restoration of Weizenbaum's 1966 ELIZA");
+                         : fr ? "une reconstitution de l'ELIZA de Weizenbaum (1966)"
+                              : "a restoration of Weizenbaum's 1966 ELIZA");
     printf("%s\n", elz_version_string());
     if (script_path != NULL) {
         printf(ru ? "Сценарий: %s\n" : "Script: %s\n", script_path);
