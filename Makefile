@@ -274,6 +274,25 @@ fuzz: $(FUZZ_BIN)
 	@echo "built fuzz drivers: $(FUZZ_BIN)"
 	@echo "run e.g.: $(BIN)/fuzz_parser -max_total_time=30 tests/fuzz/corpus-parser"
 
+# ---- Install -------------------------------------------------------------
+# Installs the self-contained `eliza` binary (the 1966 DOCTOR is embedded, so it
+# needs no data files). External scripts are loaded by path: `eliza --script …`.
+# Override PREFIX/DESTDIR as usual, e.g. `make install PREFIX=$HOME/.local`.
+
+PREFIX ?= /usr/local
+BINDIR := $(PREFIX)/bin
+
+.PHONY: install
+install: $(BIN)/eliza
+	install -d $(DESTDIR)$(BINDIR)
+	install -m 0755 $(BIN)/eliza $(DESTDIR)$(BINDIR)/eliza
+	@echo "installed $(DESTDIR)$(BINDIR)/eliza"
+
+.PHONY: uninstall
+uninstall:
+	$(RM) $(DESTDIR)$(BINDIR)/eliza
+	@echo "removed $(DESTDIR)$(BINDIR)/eliza"
+
 # ---- Housekeeping --------------------------------------------------------
 
 .PHONY: run

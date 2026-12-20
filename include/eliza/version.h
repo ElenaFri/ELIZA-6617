@@ -3,10 +3,10 @@
 #ifndef ELIZA_VERSION_H
 #define ELIZA_VERSION_H
 
-#define ELIZA_6617_VERSION_MAJOR 0
-#define ELIZA_6617_VERSION_MINOR 1
+#define ELIZA_6617_VERSION_MAJOR 1
+#define ELIZA_6617_VERSION_MINOR 0
 #define ELIZA_6617_VERSION_PATCH 0
-#define ELIZA_6617_VERSION_STRING "0.1.0"
+#define ELIZA_6617_VERSION_STRING "1.0.0"
 
 /* Returns a static, human-readable version string, e.g. "ELIZA 6617 0.1.0". */
 const char *elz_version_string(void);

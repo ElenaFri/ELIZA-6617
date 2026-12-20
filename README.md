@@ -19,7 +19,10 @@ make test     # run the unit tests
 ```
 
 Six scripts ship (the historical and extended DOCTOR, each in English, French
-and Russian); `/help` lists the in-session commands.
+and Russian); `/help` lists the in-session commands. `make install` copies the
+self-contained binary into `$PREFIX/bin` (honours `PREFIX`/`DESTDIR`).
+
+See [example conversations](docs/examples.md).
 
 ## In the browser
 

@@ -159,7 +159,7 @@ validation mode, and documenting any divergences from the original beyond CACM.
       [`03`](03-architecture.md) §1) — **verified**; historical golden test
       unchanged (the enriched vocabulary lives only in the external script).
 
-## Milestone 6 — Quality & portability (N-*)
+## Milestone 6 — Quality & portability (N-*) ✅
 
 - [x] Test on Linux, with GCC and with Clang — both build and pass the suite with
       `-Wall -Wextra -Wpedantic -Werror`; CI runs the `{gcc, clang}` matrix.
@@ -183,13 +183,19 @@ validation mode, and documenting any divergences from the original beyond CACM.
       core-only/ASan+UBSan, plus Valgrind, coverage (Codecov), and a bounded fuzz job.
 - **Gate:** CI matrix green; sanitizers/Valgrind clean — **confirmed on push.**
 
-## Milestone 7 — Release 1.0
+## Milestone 7 — Release 1.0 — ready to tag
 
-- [ ] Finalise README; add terminal screenshot + demo video.
-- [ ] Document architecture, script format, example conversations, install steps
-      (much already in `docs/`).
-- [ ] Tag `v1.0.0`; publish the Release.
-- **Gate:** all acceptance criteria in [`specification.md`](specification.md) §7.
+- [x] Finalise README (concise) with a terminal screenshot
+      (`media/eliza-6617-demo-fr.png`) + demo video (`media/eliza-6617-demo-fr.mp4`).
+- [x] Document architecture ([`03`](03-architecture.md)), script format
+      ([`02`](02-script-format.md)), example conversations
+      ([`examples.md`](examples.md)), and install steps (`make install`; README).
+- [x] Version bumped to **1.0.0** (`include/eliza/version.h`); `CHANGELOG.md` added.
+- [ ] Tag `v1.0.0` and publish the GitHub Release — manual step on the release
+      commit: `git tag -a v1.0.0 -m "ELIZA 6617 1.0.0"`, then draft the Release
+      from `CHANGELOG.md`.
+- **Gate:** all acceptance criteria in [`specification.md`](specification.md) §7 —
+      met except the final tag/publish action above.
 
 ---
 
